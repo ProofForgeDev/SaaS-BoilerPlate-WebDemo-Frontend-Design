@@ -498,3 +498,61 @@ Task: Wire preference toggles + keyboard shortcuts overlay + g+letter navigation
 3. Add a `preferences` JSON column to the User model for server-side accent/theme/preference sync.
 4. Add a search/filter on the changelog page (by version or type).
 5. Add a "what's new" badge/indicator on the sidebar Changelog icon when a new version is available.
+
+---
+Task ID: 16 (webDevReview cron round 5)
+Agent: orchestrator (webDevReview)
+Task: API key→project assignment + "what's new" sidebar badge + integrations marketplace page.
+
+## Current Project Status Assessment
+- Project was stable from round 4 (all 9 pages 200, lint clean, zero console errors/warnings).
+- Priority items from round 4: API key→project assignment UI, "what's new" badge on Changelog icon.
+
+## Completed Modifications
+
+### 1. API key → project assignment UI
+- **API route update**: `src/app/api/projects/[slug]/route.ts` PATCH now accepts `apiKeyId` (nullable). Verifies the key belongs to the user and isn't revoked before assigning.
+- **Page update**: `src/app/(dashboard)/projects/[slug]/page.tsx` now fetches all the user's non-revoked API keys and passes them (`availableKeys`) + the current `apiKeyId` to the client.
+- **Client component**: `src/components/dashboard/project-detail-client.tsx` — replaced the static "Associated API key" card with an interactive assignment UI:
+  - If keys exist: shows currently-assigned key (with copy + unlink buttons) OR a dashed "No key linked" placeholder, plus a Select dropdown to choose/switch keys, plus "Manage all keys" link.
+  - If no keys exist: shows a CTA to create one on the developers page.
+  - `handleAssignKey(keyId|null)` PATCHes the project, toasts success, and refreshes.
+- **Verified**: opened project detail, the Select showed 2 available keys (test-key-from-settings, prod-key), selected "prod-key", and the assignment persisted (Select now shows "prod-key nbla_8935af7…").
+
+### 2. "What's new" badge on sidebar Changelog icon
+- **Sidebar**: `src/components/dashboard/sidebar.tsx` — reads `nebula-seen-changelog` from localStorage; if it doesn't match `LATEST_VERSION` ("2.5.0"), shows an animated ping badge (gradient dot with ping animation) on the Changelog nav item. Badge shows in both expanded and collapsed sidebar modes. Disappears when the Changelog page is active.
+- **ChangelogSeenMarker**: `src/components/dashboard/changelog-seen-marker.tsx` — client component on the changelog page that sets `nebula-seen-changelog` to `LATEST_VERSION` on mount, dismissing the badge.
+- **Verified**: cleared localStorage → badge appears on Changelog sidebar item with animated ping; visiting /changelog dismisses it.
+
+### 3. Integrations marketplace page (`/integrations`)
+- **Page**: `src/app/(dashboard)/integrations/page.tsx` (client) — premium integrations showcase with:
+  - 12 mock integrations (Stripe, Resend, Slack, GitHub, Vercel, Linear, Datadog, Sentry, Zapier, Webhooks, Notion, Discord) across 9 categories.
+  - Search input + category filter chips (All, Payments, Email, Communication, Developer, Hosting, Monitoring, Automation, Project Management, Productivity).
+  - "Connected" section (shows installed integrations first) + "Available" section.
+  - Integration cards with emoji icon in colored tile, name, category, description, Popular badge, Connect/Disconnect buttons with toast feedback.
+  - Empty state when search yields no results.
+  - card-hover-lift animation on cards.
+  - Installed count badge in header.
+- Added "Integrations" to sidebar nav (Blocks icon), topbar mobile nav, command palette (G+I shortcut, "integrations marketplace connect stripe slack github" keywords), g+i global shortcut, and proxy matcher.
+- **Verified**: page renders with 12 integrations; Stripe + Resend show as "Connected"; clicking "Connect" on Slack moves it to Connected with toast; search + category filters work.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 9 dashboard pages + project detail: 200, 0 console errors, 0 runtime errors ✓
+- API key assignment: Select dropdown works, PATCH persists, UI updates ✓
+- "What's new" badge: appears when unseen, dismissed after visiting changelog ✓
+- Integrations page: 12 integrations render, connect/disconnect works, search + filters work ✓
+- g+i shortcut: navigates to /integrations ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- Integrations are mock (no real OAuth/API connections). Connect/disconnect is client-side state only.
+- API key assignment is per-project but doesn't yet affect API request scoping (the `/api/usage` and `/api/activity` routes don't filter by project). Would need a `projectId` query param + middleware.
+- Accent color + preferences are still localStorage-only (per-browser).
+
+## Priority Recommendations for Next Phase
+1. Add a `preferences` JSON column to the User model for server-side accent/theme/preference sync across devices.
+2. Integrate the LLM skill into the help widget for real conversational support.
+3. Add project-scoped API requests (filter /api/usage by `projectId` query param).
+4. Add a search/filter on the changelog page (by version or type).
+5. Add real OAuth integration for Slack/GitHub (would require provider credentials).

@@ -21,6 +21,7 @@ import {
   KeyRound,
   FolderKanban,
   ScrollText,
+  Blocks,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/brand/theme-toggle";
@@ -46,6 +47,7 @@ import { cn } from "@/lib/utils";
 const MOBILE_NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/projects", label: "Projects", icon: FolderKanban },
+  { href: "/integrations", label: "Integrations", icon: Blocks },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/team", label: "Team", icon: Users },
   { href: "/billing", label: "Billing", icon: CreditCard },

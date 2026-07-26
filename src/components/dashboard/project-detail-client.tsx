@@ -19,6 +19,7 @@ import {
   Loader2,
   Pencil,
   ExternalLink,
+  Unlink,
 } from "lucide-react";
 import {
   Area,
@@ -55,6 +56,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 const COLOR_MAP: Record<string, string> = {
@@ -100,12 +108,16 @@ export function ProjectDetailClient({
   project,
   apiKeyName,
   apiKeyPrefix,
+  apiKeyId,
+  availableKeys,
   stats,
   plan,
 }: {
   project: Project;
   apiKeyName: string | null;
   apiKeyPrefix: string | null;
+  apiKeyId: string | null;
+  availableKeys: { id: string; name: string; keyPrefix: string; lastUsedAt: string | null }[];
   stats: Stat;
   plan: string;
 }) {
@@ -114,6 +126,7 @@ export function ProjectDetailClient({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [assigning, setAssigning] = useState(false);
 
   const color = COLOR_MAP[project.color] ?? COLOR_MAP.indigo;
   const created = new Date(project.createdAt).toLocaleDateString("en-US", {
@@ -135,6 +148,26 @@ export function ProjectDetailClient({
       router.refresh();
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAssignKey = async (keyId: string | null) => {
+    setAssigning(true);
+    try {
+      const res = await fetch(`/api/projects/${project.slug}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKeyId: keyId }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        toast.error(data.error ?? "Failed to assign API key.");
+        return;
+      }
+      toast.success(keyId ? "API key linked to project." : "API key unlinked.");
+      router.refresh();
+    } finally {
+      setAssigning(false);
     }
   };
 
@@ -314,41 +347,16 @@ export function ProjectDetailClient({
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <KeyRound className="h-4 w-4" /> Associated API key
             </CardTitle>
+            <CardDescription className="text-xs">
+              Link an API key to scope requests to this project.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
-            {apiKeyName ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between rounded-lg border border-border/60 bg-background/30 p-3">
-                  <div>
-                    <p className="text-sm font-medium">{apiKeyName}</p>
-                    <p className="font-mono text-xs text-foreground/45">{apiKeyPrefix}…</p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      if (apiKeyPrefix) {
-                        navigator.clipboard.writeText(apiKeyPrefix);
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 2000);
-                        toast.success("Prefix copied.");
-                      }
-                    }}
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                  </Button>
-                </div>
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/developers">
-                    Manage keys <ExternalLink className="ml-1 h-3 w-3" />
-                  </Link>
-                </Button>
-              </div>
-            ) : (
+          <CardContent className="space-y-3">
+            {availableKeys.length === 0 ? (
               <div className="space-y-3">
                 <p className="text-sm text-foreground/55">
-                  No API key linked to this project yet. Generate one to start
-                  making authenticated requests.
+                  You don&apos;t have any API keys yet. Create one to link it
+                  to this project.
                 </p>
                 <Button asChild size="sm">
                   <Link href="/developers">
@@ -356,6 +364,86 @@ export function ProjectDetailClient({
                   </Link>
                 </Button>
               </div>
+            ) : (
+              <>
+                {/* Currently assigned key */}
+                {apiKeyId && apiKeyName ? (
+                  <div className="flex items-center justify-between rounded-lg border border-border/60 bg-background/30 p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand-gradient-soft">
+                        <KeyRound className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{apiKeyName}</p>
+                        <p className="font-mono text-xs text-foreground/45">{apiKeyPrefix}…</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (apiKeyPrefix) {
+                            navigator.clipboard.writeText(apiKeyPrefix);
+                            setCopied(true);
+                            setTimeout(() => setCopied(false), 2000);
+                            toast.success("Prefix copied.");
+                          }
+                        }}
+                      >
+                        {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => handleAssignKey(null)}
+                        disabled={assigning}
+                      >
+                        <Unlink className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed border-border/60 bg-background/20 p-3 text-center">
+                    <p className="text-xs text-foreground/50">
+                      No key linked — select one below
+                    </p>
+                  </div>
+                )}
+
+                {/* Key selector */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-foreground/55">
+                    {apiKeyId ? "Switch key" : "Select a key"}
+                  </Label>
+                  <Select
+                    value={apiKeyId ?? ""}
+                    onValueChange={(v) => handleAssignKey(v)}
+                    disabled={assigning}
+                  >
+                    <SelectTrigger size="sm" className="h-9">
+                      <SelectValue placeholder="Choose an API key…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableKeys.map((k) => (
+                        <SelectItem key={k.id} value={k.id}>
+                          <span className="font-medium">{k.name}</span>
+                          <span className="ml-2 font-mono text-xs text-foreground/45">
+                            {k.keyPrefix}…
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Button asChild variant="outline" size="sm" className="w-full">
+                  <Link href="/developers">
+                    Manage all keys <ExternalLink className="ml-1 h-3 w-3" />
+                  </Link>
+                </Button>
+              </>
             )}
           </CardContent>
         </Card>

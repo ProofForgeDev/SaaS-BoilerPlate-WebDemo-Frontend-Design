@@ -18,6 +18,7 @@ import {
   Search,
   FolderKanban,
   ScrollText,
+  Blocks,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -88,6 +89,14 @@ export function CommandPalette({
       shortcut: "G P",
       group: "Navigation",
       keywords: "project create apps workspace",
+    },
+    {
+      label: "Go to Integrations",
+      icon: Blocks,
+      action: () => navigate("/integrations"),
+      shortcut: "G I",
+      group: "Navigation",
+      keywords: "integrations marketplace connect stripe slack github",
     },
     {
       label: "Go to Activity",

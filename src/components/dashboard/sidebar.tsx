@@ -14,15 +14,20 @@ import {
   Zap,
   FolderKanban,
   ScrollText,
+  Blocks,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { useDashboardStore } from "@/lib/stores/dashboard";
+import { useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { cn } from "@/lib/utils";
+
+const LATEST_VERSION = "2.5.0";
 
 const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/projects", label: "Projects", icon: FolderKanban },
+  { href: "/integrations", label: "Integrations", icon: Blocks },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/team", label: "Team", icon: Users },
   { href: "/billing", label: "Billing", icon: CreditCard },
@@ -34,6 +39,8 @@ const NAV = [
 export function DashboardSidebar({ plan }: { plan: string }) {
   const pathname = usePathname();
   const { collapsed, toggleCollapsed } = useDashboardStore();
+  const [seenVersion] = useLocalStorage("nebula-seen-changelog", "");
+  const hasUnseenChangelog = seenVersion !== LATEST_VERSION;
 
   return (
     <aside
@@ -72,6 +79,7 @@ export function DashboardSidebar({ plan }: { plan: string }) {
           const active =
             pathname === item.href ||
             (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          const showNewBadge = item.href === "/changelog" && !active && hasUnseenChangelog;
           return (
             <Link
               key={item.href}
@@ -90,6 +98,17 @@ export function DashboardSidebar({ plan }: { plan: string }) {
               )}
               <item.icon className="h-[18px] w-[18px] shrink-0" />
               {!collapsed && <span>{item.label}</span>}
+              {showNewBadge && (
+                <span className="absolute right-2 top-1/2 -translate-y-1/2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-gradient opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-gradient" />
+                  </span>
+                </span>
+              )}
+              {showNewBadge && collapsed && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand-gradient" />
+              )}
             </Link>
           );
         })}

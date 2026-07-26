@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, Zap, Bug, Shield, Palette, Users, FolderKanban } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ChangelogSeenMarker } from "@/components/dashboard/changelog-seen-marker";
 
 const VERSIONS = [
   {
@@ -96,6 +97,7 @@ const TYPE_STYLES: Record<string, { label: string; className: string }> = {
 export default function ChangelogPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
+      <ChangelogSeenMarker />
       {/* Header */}
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>

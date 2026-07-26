@@ -22,6 +22,13 @@ export default async function ProjectDetailPage({
     ? await db.apiKey.findUnique({ where: { id: project.apiKeyId } })
     : null;
 
+  // Fetch all of the user's non-revoked API keys for the assignment dropdown
+  const availableKeys = await db.apiKey.findMany({
+    where: { userId: user.id, revokedAt: null },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, keyPrefix: true, lastUsedAt: true },
+  });
+
   // Generate 30 days of mock usage data
   const usageData = Array.from({ length: 30 }).map((_, i) => {
     const d = new Date();
@@ -56,6 +63,13 @@ export default async function ProjectDetailPage({
       project={serializedProject}
       apiKeyName={apiKey?.name ?? null}
       apiKeyPrefix={apiKey?.keyPrefix ?? null}
+      apiKeyId={project.apiKeyId}
+      availableKeys={availableKeys.map((k) => ({
+        id: k.id,
+        name: k.name,
+        keyPrefix: k.keyPrefix,
+        lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
+      }))}
       stats={{
         totalRequests,
         totalErrors,
