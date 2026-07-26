@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/brand/theme-toggle";
 import { Logo } from "@/components/brand/logo";
 import { CommandPalette } from "@/components/dashboard/command-palette";
+import { GlobalSearch } from "@/components/dashboard/global-search";
 import {
   Sheet,
   SheetContent,
@@ -165,19 +166,12 @@ export function DashboardTopbar({
           <h1 className="text-base font-semibold">{pageTitle}</h1>
         </div>
 
-        {/* Search — opens command palette */}
-        <button
-          onClick={() => setPaletteOpen(true)}
-          className="relative ml-auto hidden h-9 w-64 items-center rounded-lg border border-border/60 bg-background/50 text-left text-sm text-foreground/45 transition-colors hover:bg-accent/40 md:flex"
-        >
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" />
-          <span className="pl-9">Search…</span>
-          <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] text-foreground/50 lg:block">
-            ⌘K
-          </kbd>
-        </button>
+        {/* Global search */}
+        <div className="ml-auto hidden md:block">
+          <GlobalSearch />
+        </div>
 
-        {/* Mobile search icon */}
+        {/* Mobile search icon — opens command palette */}
         <button
           onClick={() => setPaletteOpen(true)}
           aria-label="Search"

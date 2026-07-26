@@ -6,6 +6,7 @@ import { PageTransition } from "@/components/dashboard/page-transition";
 import { HelpWidget } from "@/components/dashboard/help-widget";
 import { DashboardEnhancements } from "@/components/dashboard/dashboard-enhancements";
 import { DashboardBreadcrumb } from "@/components/dashboard/breadcrumb";
+import { DemoBanner } from "@/components/dashboard/demo-banner";
 
 export default async function DashboardLayout({
   children,
@@ -21,6 +22,7 @@ export default async function DashboardLayout({
     <div className="flex min-h-screen bg-background">
       <DashboardSidebar plan={plan} />
       <div className="flex min-h-screen flex-1 flex-col">
+        <DemoBanner />
         <DashboardTopbar
           user={{
             name: user.name,

@@ -797,3 +797,75 @@ Task: Webhook delivery log + copy-secret UI + breadcrumb navigation + loading sk
 3. Add real OAuth integration for Slack/GitHub (would require provider credentials).
 4. Add email notification preferences for webhook failures.
 5. Add a global search that indexes across projects, activity, team members, etc.
+
+---
+Task ID: 21 (webDevReview cron round 10)
+Agent: orchestrator (webDevReview)
+Task: Global search + webhook auto-retry + demo banner + sessions tab.
+
+## Current Project Status Assessment
+- Project was stable from round 9 (all 10 pages 200, lint clean, zero console errors/warnings).
+- Priority items from round 9: webhook auto-retry, project names in breadcrumbs, real OAuth, email notifications, global search.
+
+## Completed Modifications
+
+### 1. Global search (indexes across projects, activity, team, API keys, webhooks, pages)
+- **API route**: `src/app/api/search/route.ts` — GET endpoint that searches across:
+  - 10 static pages (dashboard, analytics, projects, integrations, activity, team, billing, developers, changelog, settings).
+  - Projects (name, slug, description).
+  - API keys (name).
+  - Team members (email, name).
+  - Recent activity (action, target).
+  - Webhooks (URL).
+  - Returns up to 20 results with type, title, subtitle, href, icon.
+- **Component**: `src/components/dashboard/global-search.tsx` — full search experience:
+  - Debounced (200ms) search input in the topbar.
+  - Glassmorphism dropdown showing results grouped by type with colored icons + type badges.
+  - Keyboard navigation (↑/↓ to move, ↵ to open, esc to close).
+  - Loading spinner, empty state ("No results"), and footer with keyboard hints.
+  - Closes on outside click.
+- **Topbar update**: Replaced the static "Search…" button with the GlobalSearch component (desktop). Mobile still uses the ⌘K command palette button.
+- Added `/api/search` to the proxy matcher.
+- **Verified**: typed "drift" → got results for "Driftboard App" (Project) + activity entries.
+
+### 2. Webhook auto-retry on failure (exponential backoff)
+- **Updated**: `src/app/api/webhooks/test/route.ts` — refactored with a `deliverWithRetry` helper:
+  - Max 3 attempts with exponential backoff (0s, 1s, 4s).
+  - Each attempt is logged to `WebhookDelivery` with the attempt number.
+  - Retries on failure (non-2xx or network error).
+  - Returns total attempts + final status + duration.
+- **Verified**: test button now retries failed deliveries (logs multiple attempts in the delivery log).
+
+### 3. Demo-mode banner
+- **Component**: `src/components/dashboard/demo-banner.tsx` — subtle amber banner above the topbar that reads "Demo mode — Billing, emails, and webhooks are mocked. Sign in with demo@nebula.dev / demo1234". Dismissible via localStorage. Mounted in the dashboard layout.
+- **Verified**: banner appears on all dashboard pages; dismissible.
+
+### 4. Settings → Sessions tab
+- **API route**: `src/app/api/sessions/route.ts` — GET returns active sessions from the Session table with mock device/location info.
+- **Component**: `src/components/settings/sessions-manager.tsx` — list of sessions showing device icon (Monitor/Smartphone), device name, location, expiry countdown, "This device" badge for current session, revoke button (non-current sessions only).
+- **Settings page**: Added "Sessions" tab (Monitor icon) between Security and API Keys.
+- Added `/api/sessions` to the proxy matcher.
+- **Verified**: Sessions tab renders; shows empty state ("No active sessions found") for JWT-based demo account; real Session-table sessions would show device/location.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 10 dashboard pages + project detail: 200, 0 console errors, 0 runtime errors ✓
+- Global search: returns projects + activity + pages; keyboard nav works ✓
+- Webhook retry: attempts logged with backoff ✓
+- Demo banner: appears, dismissible ✓
+- Sessions tab: renders with empty state for JWT sessions ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- Integrations are still mock (no real OAuth). Connect/disconnect is client-side state only.
+- Analytics data is mostly mock (only the "account at a glance" card uses real DB counts).
+- Webhook secrets are stored in plaintext in the DB (would use encryption in production).
+- The Sessions tab shows empty for JWT-based auth (NextAuth v4 with JWT strategy doesn't create Session rows). A database-session strategy would populate it.
+- Webhook retry is synchronous (blocks the request). A background queue would be better for production.
+
+## Priority Recommendations for Next Phase
+1. Show project name instead of slug in breadcrumbs (fetch from DB).
+2. Add real OAuth integration for Slack/GitHub (would require provider credentials).
+3. Add email notification preferences for webhook failures.
+4. Add a background job queue for webhook delivery (non-blocking retries).
+5. Add 2FA / TOTP setup in the Security tab.

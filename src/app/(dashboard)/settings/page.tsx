@@ -7,6 +7,7 @@ import {
   Trash2,
   Sparkles,
   Palette,
+  Monitor,
 } from "lucide-react";
 import {
   Tabs,
@@ -31,6 +32,7 @@ import { ApiKeysManager, type ApiKeyRow } from "@/components/settings/api-keys-m
 import { NotificationsForm } from "@/components/settings/notifications-form";
 import { AppearanceForm } from "@/components/settings/appearance-form";
 import { ProfileCompletionMeter } from "@/components/settings/profile-completion-meter";
+import { SessionsManager } from "@/components/settings/sessions-manager";
 import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 
 export const dynamic = "force-dynamic";
@@ -113,6 +115,9 @@ export default async function SettingsPage() {
           <TabsTrigger value="security" className="gap-1.5">
             <Shield className="h-3.5 w-3.5" /> Security
           </TabsTrigger>
+          <TabsTrigger value="sessions" className="gap-1.5">
+            <Monitor className="h-3.5 w-3.5" /> Sessions
+          </TabsTrigger>
           <TabsTrigger value="api-keys" className="gap-1.5">
             <KeyRound className="h-3.5 w-3.5" /> API Keys
           </TabsTrigger>
@@ -178,6 +183,24 @@ export default async function SettingsPage() {
                 </p>
                 <RevokeSessionsButton />
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Sessions */}
+        <TabsContent value="sessions" className="mt-0">
+          <Card className="bg-card/40 backdrop-blur border-border/60">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Monitor className="h-4 w-4 text-foreground/60" />
+                Active sessions
+              </CardTitle>
+              <CardDescription>
+                Devices currently signed into your account. Revoke any you don&apos;t recognize.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SessionsManager />
             </CardContent>
           </Card>
         </TabsContent>

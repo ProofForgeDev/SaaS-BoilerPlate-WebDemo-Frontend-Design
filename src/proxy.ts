@@ -29,6 +29,8 @@ export const config = {
     "/api/user/:path*",
     "/api/preferences/:path*",
     "/api/chat/:path*",
+    "/api/search/:path*",
+    "/api/sessions/:path*",
     "/api/api-keys/:path*",
     "/api/webhooks/:path*",
     "/api/team/:path*",
