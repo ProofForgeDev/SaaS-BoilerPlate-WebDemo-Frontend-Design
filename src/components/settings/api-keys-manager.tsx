@@ -25,7 +25,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -305,14 +304,13 @@ function CreateKeyDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button
-          size="sm"
-          className="bg-brand-gradient text-white hover:opacity-90"
-        >
-          <Plus className="mr-1.5 h-3.5 w-3.5" /> Create new key
-        </Button>
-      </DialogTrigger>
+      <Button
+        size="sm"
+        className="bg-brand-gradient text-white hover:opacity-90"
+        onClick={() => onOpenChange(true)}
+      >
+        <Plus className="mr-1.5 h-3.5 w-3.5" /> Create new key
+      </Button>
       <DialogContent className="sm:max-w-md">
         {createdKey ? (
           <>

@@ -280,3 +280,93 @@ Task: QA assessment + premium feature additions (command palette, onboarding, pr
 3. Wire notifications to real ActivityLog entries (last 5 unread).
 4. Add a settings → Appearance tab (accent color customization).
 5. Rename `middleware.ts` → `proxy.ts` to silence the deprecation warning.
+
+---
+Task ID: 13 (webDevReview cron round 2)
+Agent: orchestrator (webDevReview)
+Task: QA bug fix (Dialog warning) + project detail page + real notifications + OpenAPI update + styling polish.
+
+## Current Project Status Assessment
+- Project was stable from round 1 (all 7 dashboard pages 200, lint clean).
+- QA found a real bug: "Dialog is changing from uncontrolled to controlled" React warning on developers, projects, settings, and team pages.
+- Root cause: using both controlled `open` prop AND `<DialogTrigger asChild>` in the same Dialog (3 files).
+- Identified priority features from round 1 recommendations: project detail page, wire notifications to real activity, OpenAPI projects endpoints.
+
+## Completed Modifications
+
+### 1. Dialog controlled/uncontrolled fix — QA bug fix
+- **Root cause**: `<Dialog open={state}><DialogTrigger asChild><Button/></DialogTrigger>` — Radix warns when both controlled `open` and `DialogTrigger` manage state.
+- **Fix**: replaced `<DialogTrigger asChild><Button>...</Button></DialogTrigger>` with `<Button onClick={() => setOpen(true)}>...</Button>` in 3 files:
+  - `src/app/(dashboard)/developers/page.tsx` — create API key dialog
+  - `src/components/settings/api-keys-manager.tsx` — create key dialog
+  - `src/components/dashboard/projects-manager.tsx` — create project dialog
+- Removed unused `DialogTrigger` imports from all 3 files.
+- **Verified**: zero "uncontrolled" warnings across all pages after fix.
+
+### 2. Project detail page — `/projects/[slug]`
+- **API route**: `src/app/api/projects/[slug]/route.ts` — GET (single project), PATCH (update name/description/color/status), DELETE. All auth-guarded, zod-validated, activity-logged.
+- **Page**: `src/app/(dashboard)/projects/[slug]/page.tsx` (server) — fetches project + associated API key, generates 30 days of mock usage data, 404s if not found.
+- **Client component**: `src/components/dashboard/project-detail-client.tsx`:
+  - Breadcrumb ("Back to projects"), large color-coded project header with status badge, description, creation date.
+  - Edit button → dialog with name/description/status toggle/color picker.
+  - Delete button → AlertDialog confirmation.
+  - 4 stat cards (total requests, avg latency, error rate, uptime) with colored glow accents.
+  - 2 Recharts charts: request volume (area chart with project color gradient) + errors (bar chart).
+  - Associated API key card (shows key name + prefix, copy button, link to manage).
+  - Quick start card with curl example including the project slug.
+- **Project cards now link to detail page**: updated `projects-manager.tsx` ProjectCard with Link overlay + Link on icon/name + dropdown "Open"/"Edit" items navigate to detail.
+- **Verified**: clicking a project card navigates to detail page; edit dialog works; 404 for nonexistent slugs shows custom 404.
+
+### 3. Real notifications (wired to ActivityLog)
+- **API route**: `src/app/api/notifications/route.ts` — fetches last 8 ActivityLog entries for the user, maps each to a notification with human-readable title/description (16 action types mapped: user.*, billing.*, apikey.*, team.*, project.*), relative timestamps, unread flag (3 most recent), type categorization.
+- **Topbar update**: `src/components/dashboard/topbar.tsx`:
+  - Replaced hardcoded mock NOTIFICATIONS array with `useState<Notification[]>([])`.
+  - Added `fetchNotifs()` callback that GETs `/api/notifications`.
+  - `useEffect` fetches on mount + on pathname change (so notifications stay fresh after actions).
+  - Loading state (Loader2 spinner), empty state (Bell icon + "No notifications yet"), and populated state.
+  - Unread badge count computed from real data.
+- **Verified**: notifications show real activity ("Project created 23m ago", "Team member invited 1h ago Invited newperson@example.com").
+
+### 4. OpenAPI spec — projects endpoints added
+- `src/app/api/openapi/route.ts`:
+  - Added "Projects" tag.
+  - Added `Project` schema (id, name, slug, description, status, color, createdAt, updatedAt).
+  - Added `NotFound` reusable response.
+  - Added `/api/projects` (GET list, POST create) and `/api/projects/{slug}` (GET, PATCH, DELETE) endpoints with full request/response schemas, examples, security, and error responses.
+- **Verified**: `curl /api/openapi` returns valid JSON with 6 paths, 5 schemas, 4 tags.
+
+### 5. Styling polish
+- **Premium 404 page**: `src/app/not-found.tsx` — giant gradient "404", "This page drifted into a nebula" message, grid background, CTA buttons, pro tip about ⌘K.
+- **Dashboard error boundary**: `src/app/(dashboard)/error.tsx` — AlertTriangle icon, "Something went wrong", error digest display, "Try again" (reset) + "Back to dashboard" buttons.
+- **CSS micro-interactions** in `src/app/globals.css`:
+  - Premium focus-visible ring (brand-colored, 2px, offset 2px).
+  - Smooth transitions on all buttons/links (color, bg, border, opacity, shadow, transform — 150ms cubic-bezier).
+  - `.card-hover-lift` utility (translateY -2px + shadow on hover).
+  - `.animate-pulse-glow` (pulsing brand glow ring).
+  - `.animate-fade-in-up` (entrance animation).
+  - `.animate-scale-in` (dialog/dropdown entrance).
+  - Font smoothing (antialiased) for crisper text.
+- Applied `card-hover-lift` to project cards on projects page.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 8 pages (dashboard, projects, projects/[slug], activity, billing, team, developers, settings): 200, 0 console errors, 0 runtime errors ✓
+- Dialog "uncontrolled" warning: GONE on all pages ✓
+- Notifications: real ActivityLog data with correct titles/descriptions/timestamps ✓
+- Project detail: charts render, edit dialog works, delete with confirmation works ✓
+- 404 page: custom branded "drifted into a nebula" design ✓
+- OpenAPI spec: valid JSON, 6 paths including projects ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- The `middleware` file convention deprecation warning persists ("use proxy instead") — cosmetic, doesn't affect functionality.
+- Project detail page usage data is mock (generated client-side). In production this would come from a UsageRecord rollup.
+- The project detail "Associated API key" link is read-only — no UI to assign an API key to a project yet (the `apiKeyId` field exists in the schema).
+- Stale Turbopack dev overlay errors can appear during HMR but clear after a server restart — not a real issue.
+
+## Priority Recommendations for Next Phase
+1. Build a settings → Appearance tab (accent color customization with CSS variable override).
+2. Add API key → project assignment UI (link an existing key to a project from the detail page).
+3. Rename `middleware.ts` → `proxy.ts` to silence the Next.js deprecation warning.
+4. Add a real-time activity feed via WebSocket (mini-service) for live notifications.
+5. Add CSV export for activity log + billing history.

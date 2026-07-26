@@ -25,6 +25,7 @@ const spec = {
     { name: "Usage", description: "Plan limits and consumption metrics" },
     { name: "Activity", description: "Audit log of account activity" },
     { name: "Team", description: "Team + member management" },
+    { name: "Projects", description: "Create and manage projects" },
   ],
   components: {
     securitySchemes: {
@@ -116,6 +117,19 @@ const spec = {
           message: { type: "string" },
         },
       },
+      Project: {
+        type: "object",
+        properties: {
+          id: { type: "string", example: "cmabc123" },
+          name: { type: "string", example: "My awesome app" },
+          slug: { type: "string", example: "my-awesome-app" },
+          description: { type: "string", nullable: true, example: "What this project is for" },
+          status: { type: "string", enum: ["active", "paused", "archived"], example: "active" },
+          color: { type: "string", enum: ["indigo", "purple", "pink", "emerald", "amber", "cyan", "rose"], example: "indigo" },
+          createdAt: { type: "string", format: "date-time" },
+          updatedAt: { type: "string", format: "date-time" },
+        },
+      },
     },
     responses: {
       RateLimited: {
@@ -139,6 +153,15 @@ const spec = {
           "application/json": {
             schema: { $ref: "#/components/schemas/Error" },
             example: { error: "unauthorized", message: "Authenticate with..." },
+          },
+        },
+      },
+      NotFound: {
+        description: "Resource not found.",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/Error" },
+            example: { error: "Not found" },
           },
         },
       },
@@ -263,6 +286,170 @@ const spec = {
               },
             },
           },
+        },
+      },
+    },
+    "/api/projects": {
+      get: {
+        tags: ["Projects"],
+        summary: "List all projects for the authenticated user",
+        operationId: "listProjects",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "List of projects.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    projects: {
+                      type: "array",
+                      items: { $ref: "#/components/schemas/Project" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+        },
+      },
+      post: {
+        tags: ["Projects"],
+        summary: "Create a new project",
+        operationId: "createProject",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name"],
+                properties: {
+                  name: { type: "string", example: "My awesome app" },
+                  description: { type: "string", example: "What this project is for" },
+                  color: {
+                    type: "string",
+                    enum: ["indigo", "purple", "pink", "emerald", "amber", "cyan", "rose"],
+                    default: "indigo",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Project created.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { project: { $ref: "#/components/schemas/Project" } },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "409": {
+            description: "Project with that name already exists.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+                example: { error: "A project with that name already exists." },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/api/projects/{slug}": {
+      get: {
+        tags: ["Projects"],
+        summary: "Get a single project by slug",
+        operationId: "getProject",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "slug", in: "path", required: true, schema: { type: "string" } },
+        ],
+        responses: {
+          "200": {
+            description: "The project.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { project: { $ref: "#/components/schemas/Project" } },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+      patch: {
+        tags: ["Projects"],
+        summary: "Update a project (name, description, color, status)",
+        operationId: "updateProject",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "slug", in: "path", required: true, schema: { type: "string" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string" },
+                  description: { type: "string" },
+                  color: { type: "string" },
+                  status: { type: "string", enum: ["active", "paused", "archived"] },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Project updated.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { project: { $ref: "#/components/schemas/Project" } },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+      delete: {
+        tags: ["Projects"],
+        summary: "Delete a project by slug",
+        operationId: "deleteProject",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "slug", in: "path", required: true, schema: { type: "string" } },
+        ],
+        responses: {
+          "200": {
+            description: "Project deleted.",
+            content: {
+              "application/json": {
+                schema: { type: "object", properties: { ok: { type: "boolean" } } },
+                example: { ok: true },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "404": { $ref: "#/components/responses/NotFound" },
         },
       },
     },

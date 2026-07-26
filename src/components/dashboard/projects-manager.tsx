@@ -25,7 +25,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -156,11 +155,9 @@ export function ProjectsManager({
             </Badge>
           )}
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" disabled={atLimit}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> New project
-              </Button>
-            </DialogTrigger>
+            <Button size="sm" disabled={atLimit} onClick={() => setCreateOpen(true)}>
+              <Plus className="mr-1 h-3.5 w-3.5" /> New project
+            </Button>
             <CreateProjectDialog
               onSubmit={handleCreate}
               loading={loading}
@@ -258,14 +255,15 @@ function ProjectCard({
   });
 
   return (
-    <Card className="group relative overflow-hidden border-border/60 bg-card/40 backdrop-blur transition-all hover:border-border hover:bg-card/70">
+    <Card className="group card-hover-lift relative overflow-hidden border-border/60 bg-card/40 backdrop-blur hover:border-border hover:bg-card/70">
+      <Link href={`/projects/${project.slug}`} className="absolute inset-0 z-0" aria-label={`Open ${project.name}`} />
       <div
         className="h-1 w-full"
         style={{ background: `linear-gradient(90deg, ${color}, ${color}40)` }}
       />
-      <CardContent className="p-5">
+      <CardContent className="relative p-5">
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
+          <Link href={`/projects/${project.slug}`} className="flex items-center gap-3 min-w-0">
             <div
               className="grid h-10 w-10 place-items-center rounded-xl text-white"
               style={{ backgroundColor: color }}
@@ -273,27 +271,31 @@ function ProjectCard({
               <FolderKanban className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold">{project.name}</h3>
+              <h3 className="truncate text-sm font-semibold group-hover:text-foreground">{project.name}</h3>
               <p className="font-mono text-[11px] text-foreground/45">
                 {project.slug}
               </p>
             </div>
-          </div>
+          </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 aria-label="Project options"
-                className="grid h-7 w-7 place-items-center rounded-md text-foreground/40 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
+                className="relative z-10 grid h-7 w-7 place-items-center rounded-md text-foreground/40 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>
-                <ExternalLink className="mr-2 h-4 w-4" /> Open
+              <DropdownMenuItem asChild>
+                <Link href={`/projects/${project.slug}`}>
+                  <ExternalLink className="mr-2 h-4 w-4" /> Open
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Pencil className="mr-2 h-4 w-4" /> Rename
+              <DropdownMenuItem asChild>
+                <Link href={`/projects/${project.slug}`}>
+                  <Pencil className="mr-2 h-4 w-4" /> Edit
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

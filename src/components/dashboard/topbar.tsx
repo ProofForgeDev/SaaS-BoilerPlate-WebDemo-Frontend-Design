@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { useRouter, usePathname } from "next/navigation";
@@ -14,6 +14,7 @@ import {
   ChevronsUpDown,
   Plus,
   Bell,
+  Loader2,
   LayoutDashboard,
   Activity,
   Users,
@@ -60,49 +61,6 @@ type Notification = {
   type: "billing" | "team" | "system" | "api";
 };
 
-const NOTIFICATIONS: Notification[] = [
-  {
-    id: "n1",
-    title: "Payment received",
-    desc: "Your Pro subscription renewed successfully.",
-    time: "5m ago",
-    unread: true,
-    type: "billing",
-  },
-  {
-    id: "n2",
-    title: "New team member",
-    desc: "Tomás Rivera accepted your invitation.",
-    time: "1h ago",
-    unread: true,
-    type: "team",
-  },
-  {
-    id: "n3",
-    title: "API rate limit warning",
-    desc: "You've used 80% of your monthly API quota.",
-    time: "3h ago",
-    unread: true,
-    type: "api",
-  },
-  {
-    id: "n4",
-    title: "New feature: Webhooks",
-    desc: "Configure webhooks in the Developers page.",
-    time: "1d ago",
-    unread: false,
-    type: "system",
-  },
-  {
-    id: "n5",
-    title: "Weekly summary ready",
-    desc: "Your analytics report for last week is ready.",
-    time: "2d ago",
-    unread: false,
-    type: "system",
-  },
-];
-
 export function DashboardTopbar({
   user,
 }: {
@@ -112,8 +70,29 @@ export function DashboardTopbar({
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [notifs, setNotifs] = useState(NOTIFICATIONS);
+  const [notifs, setNotifs] = useState<Notification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifLoading, setNotifLoading] = useState(false);
+
+  // Fetch real notifications from ActivityLog
+  const fetchNotifs = useCallback(async () => {
+    setNotifLoading(true);
+    try {
+      const res = await fetch("/api/notifications");
+      if (res.ok) {
+        const data = await res.json();
+        setNotifs(data.notifications ?? []);
+      }
+    } catch {
+      // silent fail
+    } finally {
+      setNotifLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotifs();
+  }, [fetchNotifs, pathname]);
 
   const initials = (user.name || user.email)
     .split(" ")
@@ -238,29 +217,43 @@ export function DashboardTopbar({
               )}
             </div>
             <div className="max-h-80 overflow-y-auto scrollbar-thin">
-              {notifs.map((n) => (
-                <button
-                  key={n.id}
-                  onClick={() => setNotifOpen(false)}
-                  className="flex w-full items-start gap-3 border-b border-border/40 px-4 py-3 text-left transition-colors hover:bg-accent/40 last:border-0"
-                >
-                  <span
-                    className={cn(
-                      "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                      n.unread ? "bg-brand-gradient" : "bg-transparent"
-                    )}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className={cn("text-sm", n.unread ? "font-medium" : "text-foreground/70")}>
-                        {n.title}
-                      </p>
-                      <span className="shrink-0 text-[11px] text-foreground/40">{n.time}</span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-foreground/55">{n.desc}</p>
-                  </div>
-                </button>
-              ))}
+              {notifLoading ? (
+                <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-foreground/50">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+                </div>
+              ) : notifs.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
+                  <Bell className="h-6 w-6 text-foreground/30" />
+                  <p className="text-sm text-foreground/50">No notifications yet</p>
+                  <p className="text-xs text-foreground/35">Activity will appear here.</p>
+                </div>
+              ) : (
+                notifs.map((n) => {
+                  return (
+                    <button
+                      key={n.id}
+                      onClick={() => setNotifOpen(false)}
+                      className="flex w-full items-start gap-3 border-b border-border/40 px-4 py-3 text-left transition-colors hover:bg-accent/40 last:border-0"
+                    >
+                      <span
+                        className={cn(
+                          "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                          n.unread ? "bg-brand-gradient" : "bg-transparent"
+                        )}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={cn("text-sm", n.unread ? "font-medium" : "text-foreground/70")}>
+                            {n.title}
+                          </p>
+                          <span className="shrink-0 text-[11px] text-foreground/40">{n.time}</span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-foreground/55">{n.desc}</p>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
             </div>
             <div className="border-t border-border/50 p-2">
               <Button asChild variant="ghost" size="sm" className="w-full text-xs">

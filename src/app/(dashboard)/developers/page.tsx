@@ -37,7 +37,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -176,11 +175,9 @@ export default function DevelopersPage() {
             </Link>
           </Button>
           <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) setNewKey(null); }}>
-            <DialogTrigger asChild>
-              <Button size="sm">
-                <Plus className="mr-1.5 h-3.5 w-3.5" /> Create API key
-              </Button>
-            </DialogTrigger>
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Plus className="mr-1.5 h-3.5 w-3.5" /> Create API key
+            </Button>
             <CreateKeyDialog onCreate={handleCreate} />
           </Dialog>
         </div>
