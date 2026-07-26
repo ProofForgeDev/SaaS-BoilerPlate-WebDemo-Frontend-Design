@@ -30,6 +30,7 @@ import { RevokeSessionsButton } from "@/components/settings/revoke-sessions-butt
 import { ApiKeysManager, type ApiKeyRow } from "@/components/settings/api-keys-manager";
 import { NotificationsForm } from "@/components/settings/notifications-form";
 import { AppearanceForm } from "@/components/settings/appearance-form";
+import { ProfileCompletionMeter } from "@/components/settings/profile-completion-meter";
 import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 
 export const dynamic = "force-dynamic";
@@ -51,17 +52,32 @@ export default async function SettingsPage() {
 
   const plan = user.subscription?.plan ?? "free";
 
-  const apiKeys = await db.apiKey.findMany({
-    where: { userId: user.id, revokedAt: null },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      name: true,
-      keyPrefix: true,
-      lastUsedAt: true,
-      createdAt: true,
-    },
-  });
+  const [apiKeys, projectCount, teamMemberCount, webhookCount] = await Promise.all([
+    db.apiKey.findMany({
+      where: { userId: user.id, revokedAt: null },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        keyPrefix: true,
+        lastUsedAt: true,
+        createdAt: true,
+      },
+    }),
+    db.project.count({ where: { userId: user.id } }),
+    db.teamMember.count({ where: { user: { id: user.id }, role: { not: "owner" } } }),
+    db.webhook.count({ where: { userId: user.id } }),
+  ]);
+
+  const profileChecklist = [
+    { id: "name", label: "Set your name", done: !!user.name && user.name !== "Demo Founder" },
+    { id: "email", label: "Email verified", done: !!user.emailVerified },
+    { id: "project", label: "Create a project", done: projectCount > 0 },
+    { id: "apikey", label: "Generate an API key", done: apiKeys.length > 0 },
+    { id: "team", label: "Invite a team member", done: teamMemberCount > 0 },
+    { id: "webhook", label: "Configure a webhook", done: webhookCount > 0 },
+    { id: "billing", label: "Set up billing", done: plan !== "free" },
+  ];
 
   const initialKeys: ApiKeyRow[] = apiKeys.map((k) => ({
     id: k.id,
@@ -113,17 +129,22 @@ export default async function SettingsPage() {
 
         {/* Profile */}
         <TabsContent value="profile" className="mt-0">
-          <Card className="bg-card/40 backdrop-blur border-border/60">
-            <CardHeader>
-              <CardTitle className="text-base">Profile</CardTitle>
-              <CardDescription>
-                Update how your name appears across Nebula.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ProfileForm user={user} />
-            </CardContent>
-          </Card>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className="bg-card/40 backdrop-blur border-border/60 lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-base">Profile</CardTitle>
+                <CardDescription>
+                  Update how your name appears across Nebula.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ProfileForm user={user} />
+              </CardContent>
+            </Card>
+            <div className="lg:col-span-1">
+              <ProfileCompletionMeter items={profileChecklist} />
+            </div>
+          </div>
         </TabsContent>
 
         {/* Security */}

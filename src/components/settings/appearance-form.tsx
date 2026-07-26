@@ -92,7 +92,15 @@ export function AppearanceForm() {
             return (
               <button
                 key={t.id}
-                onClick={() => setTheme(t.id)}
+                onClick={() => {
+                  setTheme(t.id);
+                  // Sync theme to server preferences (fire-and-forget)
+                  fetch("/api/preferences", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ theme: t.id }),
+                  }).catch(() => {});
+                }}
                 className={cn(
                   "group relative flex items-center gap-3 rounded-xl border p-4 transition-all",
                   isActive

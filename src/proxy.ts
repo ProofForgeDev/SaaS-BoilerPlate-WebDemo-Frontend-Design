@@ -30,6 +30,7 @@ export const config = {
     "/api/preferences/:path*",
     "/api/chat/:path*",
     "/api/api-keys/:path*",
+    "/api/webhooks/:path*",
     "/api/team/:path*",
     "/api/activity/:path*",
     "/api/usage/:path*",

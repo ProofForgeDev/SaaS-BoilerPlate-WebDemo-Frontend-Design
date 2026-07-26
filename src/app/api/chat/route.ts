@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import ZAI from "z-ai-web-dev-sdk";
 import { getCurrentUser } from "@/lib/auth/session";
+import { rateLimit } from "@/lib/rate-limit";
 
 const SYSTEM_PROMPT = `You are Nebula's support assistant, embedded in a premium Next.js SaaS boilerplate. You help users with:
 
@@ -37,6 +38,29 @@ export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Rate limit: 20 chat messages per minute per user (LLM calls are expensive)
+  const CHAT_LIMIT = 20;
+  const chatBucket = rateLimit(`chat-llm:${user.id}`, CHAT_LIMIT, 60_000);
+  if (!chatBucket.success) {
+    return NextResponse.json(
+      {
+        response:
+          "I'm getting a lot of questions right now! Please wait a minute and try again. ⏱️",
+        rateLimited: true,
+      },
+      {
+        status: 200,
+        headers: {
+          "X-RateLimit-Limit": String(CHAT_LIMIT),
+          "X-RateLimit-Remaining": String(chatBucket.remaining),
+          "Retry-After": String(
+            Math.max(1, Math.ceil((chatBucket.reset - Date.now()) / 1000))
+          ),
+        },
+      }
+    );
   }
 
   const body = await req.json().catch(() => ({}));

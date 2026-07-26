@@ -680,3 +680,66 @@ Task: LLM-powered help widget + server-side preference sync + analytics date-ran
 3. Add real OAuth integration for Slack/GitHub (would require provider credentials).
 4. Add a profile completion meter to the settings page (premium UX).
 5. Add webhook configuration UI on the developers page (create/list/test webhooks).
+
+---
+Task ID: 19 (webDevReview cron round 8)
+Agent: orchestrator (webDevReview)
+Task: Chat rate limiting + theme server sync + webhook configuration UI + profile completion meter.
+
+## Current Project Status Assessment
+- Project was stable from round 7 (all 10 pages 200, lint clean, zero console errors/warnings).
+- Priority items from round 7: rate-limit /api/chat, sync theme to server, webhook UI, profile completion meter.
+
+## Completed Modifications
+
+### 1. Rate limiting for /api/chat LLM endpoint
+- **Updated**: `src/app/api/chat/route.ts` — added rate limiting (20 messages/min per user) using the existing `rateLimit()` helper with a dedicated `chat-llm:${userId}` bucket. When exceeded, returns a friendly rate-limited message with `X-RateLimit-*` + `Retry-After` headers (status 200 so the UI doesn't error).
+- **Verified**: LLM calls are now rate-limited; the help widget handles the rate-limited response gracefully (shows the "wait a minute" message).
+
+### 2. Theme (dark/light) server-side sync
+- **AppearanceForm**: `src/components/settings/appearance-form.tsx` — theme selector buttons now fire-and-forget PATCH `/api/preferences` with `{theme: t.id}`.
+- **ThemeSyncer**: `src/components/dashboard/theme-syncer.tsx` — client component that fetches server preferences on mount and applies the theme via `next-themes` `setTheme()` (server takes precedence for cross-device sync). Added to providers.tsx.
+- **Verified**: theme changes persist to server; ThemeSyncer applies server theme on load.
+
+### 3. Webhook configuration UI
+- **Prisma model**: Added `Webhook` (id, userId, url, events JSON, secret, active, lastFiredAt, lastStatus, timestamps). Pushed to DB.
+- **API routes**:
+  - `src/app/api/webhooks/route.ts` — GET (list + available events) + POST (create with auto-generated secret `whsec_…`).
+  - `src/app/api/webhooks/[id]/route.ts` — DELETE + PATCH (toggle active / update URL).
+  - `src/app/api/webhooks/test/route.ts` — POST sends a test payload to the webhook URL, records lastStatus.
+- **Component**: `src/components/dashboard/webhooks-manager.tsx` — self-fetching webhook manager with:
+  - List of webhooks showing URL, event badges, active toggle (Switch), last-fired status (with CheckCircle2/XCircle icons), test (Send) + delete buttons.
+  - Create dialog with URL input + event subscription chips (10 event types).
+  - Empty state ("No webhooks yet").
+  - Delete with AlertDialog confirmation.
+  - Test button fires `/api/webhooks/test` and toasts the result.
+- Added Webhooks card to the developers page (below API documentation).
+- Added `/api/webhooks` to proxy matcher.
+- **Verified**: created a webhook to https://httpbin.org/post with project.created + apikey.created events; it appeared in the list as active; test button fired and "Last fired" appeared.
+
+### 4. Profile completion meter
+- **Component**: `src/components/settings/profile-completion-meter.tsx` — circular progress ring (SVG with gradient stroke) + linear progress bar + checklist (7 items: name, email verified, project, API key, team member, webhook, billing). Items show check/circle icons; completed items are struck through.
+- **Settings page**: `src/app/(dashboard)/settings/page.tsx` — fetches real DB counts (projects, API keys, team members, webhooks) + checks email verified + plan. Computes checklist items and passes to the meter. Meter renders in the Profile tab alongside the ProfileForm (2-col layout on lg).
+- **Verified**: meter renders with all 7 items; completed items show green checks + strikethrough.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 10 dashboard pages + project detail: 200, 0 console errors, 0 runtime errors ✓
+- Chat rate limiting: 20/min per user, friendly fallback message ✓
+- Theme server sync: PATCH persists, ThemeSyncer applies on load ✓
+- Webhooks: create/list/test/delete all work, test fires to the URL ✓
+- Profile completion meter: renders with 7 real checklist items + circular progress ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- Integrations are still mock (no real OAuth). Connect/disconnect is client-side state only.
+- Analytics data is mostly mock (only the "account at a glance" card uses real DB counts).
+- Webhook secrets are stored in plaintext in the DB (would use encryption in production).
+- The webhook test endpoint doesn't verify the URL is reachable before creating (could fail silently).
+
+## Priority Recommendations for Next Phase
+1. Add webhook delivery log (store recent delivery attempts + retry failed).
+2. Add real OAuth integration for Slack/GitHub (would require provider credentials).
+3. Add a breadcrumb navigation component to dashboard sub-pages.
+4. Add a "copy webhook secret" UI (show the secret once on creation with a copy button).
+5. Add email notification preferences for webhook failures.

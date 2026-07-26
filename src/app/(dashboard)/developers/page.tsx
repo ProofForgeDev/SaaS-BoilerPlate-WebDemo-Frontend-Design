@@ -17,12 +17,14 @@ import {
   AlertTriangle,
   FileCode2,
   Clock,
+  Webhook,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { WebhooksManager } from "@/components/dashboard/webhooks-manager";
 import {
   Card,
   CardContent,
@@ -385,6 +387,22 @@ console.log(activities);`}
           </CardContent>
         </Card>
       </div>
+
+      {/* Webhooks */}
+      <Card className="border-border/60 bg-card/40 backdrop-blur">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Webhook className="h-4 w-4 text-foreground/60" />
+            Webhooks
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Receive HTTP notifications when events happen in your workspace.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <WebhooksManager />
+        </CardContent>
+      </Card>
     </div>
   );
 }

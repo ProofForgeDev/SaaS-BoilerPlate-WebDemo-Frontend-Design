@@ -7,6 +7,7 @@ import { SessionProvider } from "next-auth/react";
 import { useState } from "react";
 import { AccentProvider } from "@/lib/stores/accent";
 import { PreferenceApplier } from "@/components/dashboard/preference-applier";
+import { ThemeSyncer } from "@/components/dashboard/theme-syncer";
 
 export function Providers({ children }: ThemeProviderProps) {
   const [client] = useState(
@@ -33,6 +34,7 @@ export function Providers({ children }: ThemeProviderProps) {
         <QueryClientProvider client={client}>
           <AccentProvider>
             <PreferenceApplier />
+            <ThemeSyncer />
             {children}
           </AccentProvider>
         </QueryClientProvider>
