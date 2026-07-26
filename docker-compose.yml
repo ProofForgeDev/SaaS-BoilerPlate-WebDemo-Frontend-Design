@@ -1,0 +1,90 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Nebula — docker-compose orchestration
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Quick start (SQLite, demo mode):
+#   docker compose up
+#
+# Production-like (with Postgres):
+#   1. Uncomment the `postgres` service below
+#   2. Set DATABASE_URL=postgresql://nebula:nebula@postgres:5432/nebula in .env
+#   3. Set provider = "postgresql" in prisma/schema.prisma
+#   4. Run `bun run db:push` once after first boot
+#   5. docker compose up
+#
+# Local Stripe webhook testing:
+#   1. Uncomment the `stripe-cli` service below
+#   2. Set STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET in .env
+#   3. docker compose up
+#
+# ──────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ── Nebula app ─────────────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nebula-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    # SQLite persistence — mount the host ./db directory into the container
+    # so the database file (db/custom.db) survives container recreation.
+    # For Postgres deployments, you can drop this volume.
+    volumes:
+      - ./db:/app/db
+    # If using Postgres, wait for it to be healthy before starting the app.
+    # depends_on:
+    #   postgres:
+    #     condition: service_healthy
+    networks:
+      - nebula
+
+  # ── Postgres (production database) ─────────────────────────────────────────
+  # Uncomment to use PostgreSQL instead of SQLite.
+  #
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: nebula-postgres
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: nebula
+  #     POSTGRES_PASSWORD: nebula
+  #     POSTGRES_DB: nebula
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U nebula -d nebula"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 30s
+  #   networks:
+  #     - nebula
+
+  # ── Stripe CLI (local webhook forwarding) ──────────────────────────────────
+  # Uncomment to forward Stripe webhook events to your local container.
+  # Get your webhook secret with: docker compose run --rm stripe-cli listen --api-key sk_test_...
+  #
+  # stripe-cli:
+  #   image: stripe/stripe-cli:latest
+  #   container_name: nebula-stripe
+  #   restart: unless-stopped
+  #   command: listen --api-key ${STRIPE_SECRET_KEY} --forward-to app:3000/api/stripe/webhook
+  #   depends_on:
+  #     - app
+  #   networks:
+  #     - nebula
+
+networks:
+  nebula:
+    driver: bridge
+
+# volumes:
+#   postgres-data:
+#     driver: local

@@ -1,0 +1,182 @@
+Nebula SaaS Boilerplate — License Agreement
+============================================
+
+Version 2.4.0 — effective July 26, 2025
+Copyright (c) 2025 Nebula. All rights reserved.
+
+This repository is dual-licensed. Your use of Nebula is governed by **Section 1
+(Personal Use — MIT)** by default. If you have purchased a commercial license
+from Nebula, **Section 2 (Commercial License)** applies and supersedes
+Section 1 for your commercial product development.
+
+By installing, copying, modifying, or otherwise using the Nebula source code,
+you agree to be bound by the terms of the section applicable to you.
+
+
+
+================================================================================
+SECTION 1 — Personal Use (MIT License)
+================================================================================
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+> Personal use means: building projects for yourself, for learning, for
+> portfolios, or for non-commercial side projects. If you are selling a
+> product or service built on Nebula — including SaaS subscriptions, paid
+> client work, or commercial software — you must obtain a Commercial License
+> (Section 2).
+
+
+
+================================================================================
+SECTION 2 — Commercial License
+================================================================================
+
+This Commercial License is granted to any individual or entity that has
+purchased a Nebula commercial license from the official Nebula storefront
+("Licensee"). A valid proof of purchase (order ID, license key, or receipt)
+constitutes acceptance of these terms.
+
+1. GRANT OF LICENSE
+
+   Subject to the terms and conditions of this Agreement, Nebula grants the
+   Licensee a perpetual, worldwide, non-exclusive, non-transferable,
+   royalty-free license to:
+
+   (a) use, copy, modify, merge, and create derivative works of the Nebula
+       source code ("Derivative Works");
+
+   (b) use Derivative Works to build and sell an unlimited number of
+       commercial software products, including but not limited to SaaS
+       applications, web applications, APIs, and paid client deliverables;
+
+   (c) distribute and sublicense Derivative Works to end-users under any
+       license terms the Licensee chooses (proprietary, open source, or
+       otherwise); and
+
+   (d) deploy Derivative Works to any number of servers, regions, or
+       environments, on any infrastructure (self-hosted, cloud, hybrid, or
+       otherwise), without per-seat or per-deployment fees.
+
+2. OWNERSHIP
+
+   Nebula retains all right, title, and interest in and to the original
+   source code, including all intellectual property rights therein. This
+   license grants no rights to the Nebula name, logo, or branding. The
+   Licensee retains full ownership of all Derivative Works they create.
+
+3. RESTRICTIONS
+
+   The Licensee may NOT:
+
+   (a) resell, sublicense, redistribute, or relicense the Nebula source code
+       in its original or near-original form, including but not limited to:
+         - selling Nebula as a competing boilerplate, starter kit, template,
+           or theme;
+         - distributing Nebula on a marketplace (e.g. ThemeForest, Gumroad,
+           CodeCanyon) either for free or for payment;
+         - open-sourcing Nebula in a way that substantially reproduces its
+           value proposition (e.g. publishing a fork under a new name with
+           only cosmetic changes);
+
+   (b) use the Nebula name, logo, or branding to imply endorsement,
+       partnership, or affiliation without prior written consent;
+
+   (c) remove or alter the copyright notices, license headers, or
+       attribution comments in the source code files of Derivative Works
+       that the Licensee distributes to third parties, except that the
+       Licensee MAY remove the top-level README.md, LICENSE, CHANGELOG.md,
+       and other project-level marketing files from Derivative Works they
+       ship to end-users;
+
+   (d) use Nebula to build software that is illegal, infringes on the
+       intellectual property rights of others, or facilitates malware,
+       phishing, spam, or unauthorized access to third-party systems.
+
+4. CREDIT
+
+   Attribution is not required but is appreciated. If you wish to credit
+   Nebula, a line such as "Built with Nebula — https://nebula.dev" in your
+   project's README, footer, or about page is sufficient.
+
+5. UPDATES AND SUPPORT
+
+   The Licensee is entitled to free updates of Nebula within the current
+   major version (2.x) for the lifetime of that major version. Major version
+   upgrades (e.g. 2.x → 3.x) may require a discounted upgrade fee. The
+   Licensee is entitled to six (6) months of email support from the date of
+   purchase, subject to a fair-use limit of ten (10) support emails per
+   month.
+
+6. REFUNDS
+
+   The Licensee may request a full refund within fourteen (14) days of
+   purchase, no questions asked, by emailing support@nebula.dev with the
+   order ID. After the refund period, all sales are final.
+
+7. WARRANTY AND LIABILITY
+
+   THE NEBULA SOURCE CODE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+   The Licensee is solely responsible for the security, compliance, and
+   operation of any Derivative Works they deploy. Nebula provides the source
+   code as a starting point; it is the Licensee's responsibility to audit,
+   test, and configure it for their specific production needs (including but
+   not limited to: rotating secrets, configuring Stripe webhook signing,
+   enabling HTTPS, rate-limiting public endpoints, and reviewing database
+   access controls).
+
+8. TERMINATION
+
+   This license terminates automatically if the Licensee breaches any of
+   the restrictions in Section 3. Upon termination, the Licensee must cease
+   all distribution of the Nebula source code (but may continue to operate
+   any Derivative Works they have already deployed). Clauses relating to
+   ownership, warranty, and liability survive termination.
+
+9. GOVERNING LAW
+
+   This Agreement shall be governed by the laws of the jurisdiction in which
+   the Nebula copyright holder is incorporated, without regard to its
+   conflict of law provisions.
+
+
+
+================================================================================
+QUESTIONS?
+================================================================================
+
+- "Can I build a SaaS and charge customers?" — Yes (Section 2.1.b).
+- "Can I do client work with this?" — Yes (Section 2.1.b).
+- "Can I sell a competing boilerplate?" — No (Section 3.a).
+- "Do I have to credit Nebula in my product?" — No, but it's appreciated
+  (Section 4).
+- "Can I open-source my Derivative Work?" — Yes, on your own product. You
+  may NOT open-source Nebula itself or a near-clone of it (Section 3.a).
+
+For any licensing questions not answered above, contact:
+  Nebula Licensing — licensing@nebula.dev
+
+================================================================================

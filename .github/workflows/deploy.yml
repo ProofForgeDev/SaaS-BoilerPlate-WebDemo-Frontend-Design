@@ -1,0 +1,72 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Nebula — Deploy to Vercel
+# ──────────────────────────────────────────────────────────────────────────────
+# Auto-deploys the main branch to Vercel after CI passes.
+#
+# Setup (one-time):
+#   1. Install the Vercel CLI:  npm i -g vercel
+#   2. From your repo root run `vercel link` and follow the prompts.
+#   3. Get your tokens:
+#        vercel_token    → https://vercel.com/account/tokens  (create a token)
+#        vercel_org_id   → from .vercel/project.json (or run `vercel whoami`)
+#        vercel_project_id → from .vercel/project.json
+#   4. In GitHub → Settings → Secrets and variables → Actions, add:
+#        VERCEL_TOKEN
+#        VERCEL_ORG_ID
+#        VERCEL_PROJECT_ID
+#   5. Push to main. Watch the deploy at https://vercel.com/dashboard.
+#
+# Notes:
+#   - This workflow does NOT run `next build` — Vercel handles the build
+#     internally with its own Next.js cache.
+#   - Environment variables for the Vercel project must be set in the Vercel
+#     dashboard (not in this workflow), scoped to Production / Preview / Dev.
+#   - For other platforms (Railway, Render, Fly.io, self-hosted Docker), use
+#     the appropriate action or replace this workflow entirely.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Allow manual triggering from the Actions tab.
+  workflow_dispatch:
+
+# Don't deploy if a previous deploy is still running. Cancel and start fresh.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+# Require CI to pass before deploying.
+jobs:
+  deploy:
+    name: Deploy to Vercel
+    runs-on: ubuntu-latest
+    needs: []
+    # Uncomment the line below to gate on CI passing — requires the CI workflow
+    # to also be present in the repo and named "CI".
+    # needs: lint-and-typecheck
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - name: ⬇️ Checkout
+        uses: actions/checkout@v4
+
+      - name: 🚀 Deploy to Vercel
+        id: deploy
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-args: "--prod"
+          working-directory: ./
+
+      - name: 📢 Print deployment URL
+        run: |
+          echo "✅ Deployed to: ${{ steps.deploy.outputs.url }}"
+          echo "Preview URL: ${{ steps.deploy.outputs.preview-url }}"

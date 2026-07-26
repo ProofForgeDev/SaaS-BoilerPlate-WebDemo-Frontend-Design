@@ -1,0 +1,106 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Nebula — Continuous Integration
+# ──────────────────────────────────────────────────────────────────────────────
+# Runs on every push to main and on every pull request.
+#
+# Pipeline:
+#   1. lint-and-typecheck — install deps, run ESLint, run TypeScript compiler
+#      in --noEmit mode, validate the Prisma schema against a throwaway SQLite db.
+#   2. (Optional, commented) build — runs `next build` to catch build-time errors.
+#      Disabled by default because the project's tsconfig sets
+#      `typescript.ignoreBuildErrors: true` and the build is slow. Enable if you
+#      want a stronger guarantee on every PR.
+#
+# Customization:
+#   - To use npm instead of Bun: replace `oven-sh/setup-bun` with `actions/setup-node`
+#     and `bun install` / `bun run lint` with `npm ci` / `npm run lint`.
+#   - To add Playwright E2E tests: add a third job that boots the app + Playwright.
+#   - To deploy on green: gate the deploy workflow on this workflow passing via
+#     `needs: [lint-and-typecheck]` in deploy.yml.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel in-progress runs of the same workflow on the same ref — saves CI minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-typecheck:
+    name: Lint + Typecheck + Prisma
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      # Use a throwaway SQLite file for the Prisma schema validation step.
+      # The actual production DATABASE_URL is never needed for lint/typecheck.
+      DATABASE_URL: "file:./db/ci.db"
+      NEXTAUTH_URL: "http://localhost:3000"
+      NEXTAUTH_SECRET: "ci-secret-not-used-in-prod"
+
+    steps:
+      - name: ⬇️ Checkout
+        uses: actions/checkout@v4
+
+      - name: 🥟 Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: 📦 Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.bun/install/cache
+            node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}-${{ hashFiles('**/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: 📥 Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: 🔍 Run ESLint
+        run: bun run lint
+
+      - name: 🏗 Type-check with TypeScript (no emit)
+        run: bunx tsc --noEmit
+
+      - name: 🗄 Validate Prisma schema (db push)
+        run: bun run db:push
+
+  # ── Optional: full Next.js build ───────────────────────────────────────────
+  # Uncomment to run `next build` on every PR. Slower but catches more errors.
+  #
+  # build:
+  #   name: Next.js production build
+  #   runs-on: ubuntu-latest
+  #   needs: lint-and-typecheck
+  #   timeout-minutes: 20
+  #   env:
+  #     DATABASE_URL: "file:./db/ci.db"
+  #     NEXTAUTH_URL: "http://localhost:3000"
+  #     NEXTAUTH_SECRET: "ci-secret-not-used-in-prod"
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: oven-sh/setup-bun@v2
+  #       with:
+  #         bun-version: latest
+  #     - run: bun install --frozen-lockfile
+  #     - run: bun run db:push
+  #     - name: Cache .next/build
+  #       uses: actions/cache@v4
+  #       with:
+  #         path: .next
+  #         key: ${{ runner.os }}-nextjs-${{ hashFiles('**/bun.lock') }}-${{ github.sha }}
+  #         restore-keys: |
+  #           ${{ runner.os }}-nextjs-
+  #     - name: Build
+  #       run: bun run build

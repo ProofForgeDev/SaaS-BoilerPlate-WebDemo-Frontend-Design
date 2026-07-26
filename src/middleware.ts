@@ -5,7 +5,12 @@ export default withAuth({
     signIn: "/login",
   },
   callbacks: {
-    authorized: ({ token }) => !!token,
+    // Allow requests carrying an `Authorization: Bearer ...` header to reach
+    // the route handler, which does its own API-key verification. This lets
+    // public API routes (`/api/usage`, `/api/activity`, ...) accept bearer
+    // auth in addition to session cookies.
+    authorized: ({ token, req }) =>
+      !!token || !!req.headers.get("authorization"),
   },
 });
 
