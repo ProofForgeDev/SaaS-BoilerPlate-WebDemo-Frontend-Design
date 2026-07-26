@@ -6,6 +6,7 @@ import {
   Bell,
   Trash2,
   Sparkles,
+  Palette,
 } from "lucide-react";
 import {
   Tabs,
@@ -28,6 +29,7 @@ import { PasswordForm } from "@/components/settings/password-form";
 import { RevokeSessionsButton } from "@/components/settings/revoke-sessions-button";
 import { ApiKeysManager, type ApiKeyRow } from "@/components/settings/api-keys-manager";
 import { NotificationsForm } from "@/components/settings/notifications-form";
+import { AppearanceForm } from "@/components/settings/appearance-form";
 import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +102,9 @@ export default async function SettingsPage() {
           </TabsTrigger>
           <TabsTrigger value="notifications" className="gap-1.5">
             <Bell className="h-3.5 w-3.5" /> Notifications
+          </TabsTrigger>
+          <TabsTrigger value="appearance" className="gap-1.5">
+            <Palette className="h-3.5 w-3.5" /> Appearance
           </TabsTrigger>
           <TabsTrigger value="danger" className="gap-1.5 text-destructive">
             <Trash2 className="h-3.5 w-3.5" /> Danger Zone
@@ -188,6 +193,24 @@ export default async function SettingsPage() {
             </CardHeader>
             <CardContent>
               <NotificationsForm />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Appearance */}
+        <TabsContent value="appearance" className="mt-0">
+          <Card className="bg-card/40 backdrop-blur border-border/60">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Palette className="h-4 w-4 text-foreground/60" />
+                Appearance
+              </CardTitle>
+              <CardDescription>
+                Customize how Nebula looks. Changes are saved to your browser.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AppearanceForm />
             </CardContent>
           </Card>
         </TabsContent>

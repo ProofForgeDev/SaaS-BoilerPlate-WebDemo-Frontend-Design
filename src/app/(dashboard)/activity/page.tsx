@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ActivityLogPageClient } from "@/components/dashboard/activity-log-client";
+import { CSVExportButton } from "@/components/dashboard/csv-export-button";
 
 const ACTION_META: Record<string, { icon: string; color: string; label: string }> = {
   "user.registered": { icon: "UserPlus", color: "oklch(0.7 0.18 200)", label: "User registered" },
@@ -115,6 +116,23 @@ export default async function ActivityPage() {
               Showing the last 100 events
             </CardDescription>
           </div>
+          <CSVExportButton
+            rows={serialized.map((a) => ({
+              date: new Date(a.createdAt).toISOString(),
+              action: a.action,
+              label: a.meta.label,
+              target: a.target ?? "",
+              ip: a.ip ?? "",
+            }))}
+            filename={`nebula-activity-${new Date().toISOString().slice(0, 10)}.csv`}
+            columns={[
+              { key: "date", label: "Date" },
+              { key: "action", label: "Action" },
+              { key: "label", label: "Description" },
+              { key: "target", label: "Target" },
+              { key: "ip", label: "IP Address" },
+            ]}
+          />
         </CardHeader>
         <CardContent>
           <ActivityLogPageClient activities={serialized} />

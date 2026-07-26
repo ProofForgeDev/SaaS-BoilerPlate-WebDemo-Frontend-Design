@@ -370,3 +370,68 @@ Task: QA bug fix (Dialog warning) + project detail page + real notifications + O
 3. Rename `middleware.ts` → `proxy.ts` to silence the Next.js deprecation warning.
 4. Add a real-time activity feed via WebSocket (mini-service) for live notifications.
 5. Add CSV export for activity log + billing history.
+
+---
+Task ID: 14 (webDevReview cron round 3)
+Agent: orchestrator (webDevReview)
+Task: proxy.ts rename + settings Appearance tab (accent colors) + CSV export + help/support widget.
+
+## Current Project Status Assessment
+- Project was stable from round 2 (all 8 pages 200, lint clean, zero console errors).
+- Remaining cosmetic issue: Next.js deprecation warning for `middleware` file convention.
+- Priority features from round 2: appearance customization, CSV export, help widget.
+
+## Completed Modifications
+
+### 1. Renamed middleware.ts → proxy.ts (deprecation fix)
+- Moved `src/middleware.ts` → `src/proxy.ts` (Next.js 16 renamed the convention).
+- Same withAuth middleware logic (authorized callback checks token OR Authorization header).
+- **Verified**: zero "middleware is deprecated" console warnings; unauthenticated requests still get 307 redirects to /login; bearer-auth API routes still pass through.
+
+### 2. Settings → Appearance tab (accent color customization)
+- **Accent system**: `src/lib/stores/accent.tsx` — AccentProvider with 8 presets (Indigo, Violet, Emerald, Rose, Amber, Cyan, Sunset, Ocean). Each preset defines primary + gradient colors. Provider reads from localStorage on mount and applies CSS variable overrides (`--primary`, `--ring`, `--sidebar-primary`, `--sidebar-ring`, `--chart-1/2/3`). Wrapped in providers.tsx so the accent applies globally.
+- **AppearanceForm**: `src/components/settings/appearance-form.tsx` — 3 sections:
+  - Accent color: grid of 8 color swatches with gradient preview circles, active check badge, reset-to-default button.
+  - Theme: Dark/Light selector cards with icon previews.
+  - Preferences: Reduce motion + Compact mode toggles (localStorage-persisted).
+- Added "Appearance" tab to settings page (between Notifications and Danger Zone) with Palette icon.
+- **Verified**: clicking "Emerald" changes `--primary` to `oklch(0.7 0.19 160)` immediately; change persists across page navigation (localStorage + AccentProvider re-applies on mount).
+
+### 3. CSV export (activity log + billing history)
+- **Utility**: `src/lib/csv.ts` — `exportToCSV(rows, filename, columns)` function that converts objects to CSV with proper escaping (commas, quotes, newlines), creates a Blob, and triggers a browser download.
+- **Reusable button**: `src/components/dashboard/csv-export-button.tsx` — client component with loading state + toast feedback.
+- **Activity page**: added "Export CSV" button to the event timeline card header. Exports date, action, description, target, IP.
+- **Billing page**: added "Export CSV" button to the billing history card header. Exports invoice, date, description, amount, status.
+- **Verified**: both export buttons render; clicking triggers toast "Exported N rows".
+
+### 4. Help/support widget (floating chat)
+- **Component**: `src/components/dashboard/help-widget.tsx` — floating gradient button (bottom-right) with online indicator dot. Opens a glassmorphism chat panel (360px × 520px) with:
+  - Brand-gradient header with "Nebula Support" + online status.
+  - Scrollable message area with welcome message, user/support bubbles, typing indicator (animated dots).
+  - Quick links bar (Getting started, API docs, Billing, Contact support) — horizontally scrollable.
+  - Textarea input with Send button (Enter to send, Shift+Enter for newline).
+  - Auto-response system: 7 keyword-based FAQ responses (API key, billing, team, project, export, theme, getting started) with fallback.
+- Added `<HelpWidget />` to the dashboard layout so it appears on all 7 dashboard pages.
+- **Verified**: help widget present on all dashboard pages; opens with spring animation; auto-responds to "how do I create an API key?" with relevant answer.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 7 dashboard pages + project detail: 200, 0 console errors, 0 runtime errors ✓
+- Deprecation warning: GONE (proxy.ts rename) ✓
+- Accent color: instant CSS variable override, persists across navigation ✓
+- CSV export: buttons render on activity + billing, toast feedback works ✓
+- Help widget: present on all 7 dashboard pages, chat + auto-response works ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- Accent color preference is stored in localStorage (per-browser), not in the User DB. For a real multi-device sync, add a `preferences` JSON column to the User model.
+- Help widget auto-responses are keyword-based (not AI). Could integrate the LLM skill for real conversational support.
+- CSV export is client-side only. For large datasets, a server-side streaming export would be more robust.
+- Reduce motion / Compact mode toggles are saved but not yet wired to actual CSS class overrides on the body.
+
+## Priority Recommendations for Next Phase
+1. Wire reduce-motion + compact-mode toggles to actual body CSS classes (e.g., `* { transition: none }` for reduce-motion).
+2. Add API key → project assignment UI on the project detail page (link an existing key via PATCH).
+3. Integrate the LLM skill into the help widget for real conversational support.
+4. Add a `preferences` column to the User model for server-side accent/theme sync.
+5. Add keyboard shortcuts overlay (press `?` to show all shortcuts).

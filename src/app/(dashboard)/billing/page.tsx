@@ -37,6 +37,7 @@ import { UsageBar } from "@/components/billing/usage-bar";
 import { PlanCard } from "@/components/billing/plan-card";
 import { BillingPortalButton } from "@/components/billing/billing-portal-button";
 import { BillingSuccessToast } from "@/components/billing/success-toast";
+import { CSVExportButton } from "@/components/dashboard/csv-export-button";
 
 export const metadata = { title: "Billing — Nebula" };
 
@@ -427,16 +428,35 @@ export default async function BillingPage() {
 
         {/* Billing history */}
         <Card className="bg-card/40 backdrop-blur border-border/60 lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                <Calendar className="size-4" />
-              </span>
-              Billing history
-            </CardTitle>
-            <CardDescription>
-              Download invoices for your records.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                  <Calendar className="size-4" />
+                </span>
+                Billing history
+              </CardTitle>
+              <CardDescription className="mt-1">
+                Download invoices for your records.
+              </CardDescription>
+            </div>
+            <CSVExportButton
+              rows={INVOICES.map((inv) => ({
+                invoice: inv.id,
+                date: inv.date,
+                description: inv.description,
+                amount: inv.amount.toFixed(2),
+                status: inv.status,
+              }))}
+              filename={`nebula-invoices-${new Date().toISOString().slice(0, 10)}.csv`}
+              columns={[
+                { key: "invoice", label: "Invoice" },
+                { key: "date", label: "Date" },
+                { key: "description", label: "Description" },
+                { key: "amount", label: "Amount (USD)" },
+                { key: "status", label: "Status" },
+              ]}
+            />
           </CardHeader>
           <CardContent className="px-0 sm:px-6">
             <div className="overflow-x-auto">

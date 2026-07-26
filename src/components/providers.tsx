@@ -5,6 +5,7 @@ import type { ThemeProviderProps } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SessionProvider } from "next-auth/react";
 import { useState } from "react";
+import { AccentProvider } from "@/lib/stores/accent";
 
 export function Providers({ children }: ThemeProviderProps) {
   const [client] = useState(
@@ -28,7 +29,9 @@ export function Providers({ children }: ThemeProviderProps) {
       disableTransitionOnChange={false}
     >
       <SessionProvider>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <AccentProvider>{children}</AccentProvider>
+        </QueryClientProvider>
       </SessionProvider>
     </NextThemesProvider>
   );

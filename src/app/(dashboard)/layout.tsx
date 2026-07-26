@@ -3,6 +3,7 @@ import { getCurrentUserWithSubscription } from "@/lib/auth/session";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { PageTransition } from "@/components/dashboard/page-transition";
+import { HelpWidget } from "@/components/dashboard/help-widget";
 
 export default async function DashboardLayout({
   children,
@@ -29,6 +30,7 @@ export default async function DashboardLayout({
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
+      <HelpWidget />
     </div>
   );
 }
