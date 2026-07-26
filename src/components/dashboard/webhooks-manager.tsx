@@ -124,6 +124,8 @@ export function WebhooksManager() {
     refresh();
   };
 
+  const [createdSecret, setCreatedSecret] = useState<{ webhookId: string; secret: string; url: string } | null>(null);
+
   const handleCreate = async (url: string, events: string[]) => {
     setSaving(true);
     try {
@@ -137,8 +139,12 @@ export function WebhooksManager() {
         toast.error(data.error ?? "Failed to create webhook.");
         return;
       }
-      toast.success("Webhook created. Copy your secret now — it won't be shown again.");
       setCreateOpen(false);
+      setCreatedSecret({
+        webhookId: data.webhook.id,
+        secret: data.webhook.secret,
+        url: data.webhook.url,
+      });
       refresh();
     } finally {
       setSaving(false);
@@ -169,82 +175,14 @@ export function WebhooksManager() {
       ) : (
         <div className="space-y-2">
           {webhooks.map((w) => (
-            <div
+            <WebhookCard
               key={w.id}
-              className="rounded-xl border border-border/60 bg-background/30 p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "h-2 w-2 shrink-0 rounded-full",
-                        w.active ? "bg-emerald-400" : "bg-muted-foreground/40"
-                      )}
-                    />
-                    <p className="truncate font-mono text-sm font-medium">{w.url}</p>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {w.events.slice(0, 4).map((e) => (
-                      <Badge key={e} variant="outline" className="border-0 bg-muted/50 text-[10px] font-mono">
-                        {e}
-                      </Badge>
-                    ))}
-                    {w.events.length > 4 && (
-                      <Badge variant="outline" className="border-0 bg-muted/50 text-[10px]">
-                        +{w.events.length - 4}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="mt-2 flex items-center gap-3 text-[11px] text-foreground/45">
-                    {w.lastFiredAt ? (
-                      <span className="flex items-center gap-1">
-                        {w.lastStatus && w.lastStatus >= 200 && w.lastStatus < 300 ? (
-                          <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                        ) : w.lastStatus ? (
-                          <XCircle className="h-3 w-3 text-red-400" />
-                        ) : (
-                          <Clock className="h-3 w-3" />
-                        )}
-                        Last fired {new Date(w.lastFiredAt).toLocaleDateString()}
-                        {w.lastStatus ? ` · ${w.lastStatus}` : ""}
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> Never fired
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Switch
-                    checked={w.active}
-                    onCheckedChange={(v) => handleToggle(w.id, v)}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    onClick={() => handleTest(w.id)}
-                    disabled={testingId === w.id}
-                  >
-                    {testingId === w.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Send className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                    onClick={() => setDeleteId(w.id)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-            </div>
+              webhook={w}
+              onToggle={handleToggle}
+              onTest={handleTest}
+              onDelete={() => setDeleteId(w.id)}
+              testing={testingId === w.id}
+            />
           ))}
         </div>
       )}
@@ -275,6 +213,223 @@ export function WebhooksManager() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Secret reveal dialog (shown once after creation) */}
+      <Dialog open={!!createdSecret} onOpenChange={(v) => !v && setCreatedSecret(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Check className="h-4 w-4 text-emerald-400" /> Webhook created
+            </DialogTitle>
+            <DialogDescription>
+              Copy your signing secret now. You won&apos;t be able to see it again.
+            </DialogDescription>
+          </DialogHeader>
+          {createdSecret && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border/60 bg-background/30 p-3">
+                <p className="mb-1 text-xs text-foreground/55">Endpoint</p>
+                <p className="truncate font-mono text-xs">{createdSecret.url}</p>
+              </div>
+              <div className="rounded-lg border border-border/60 bg-background/30 p-3">
+                <p className="mb-1 text-xs text-foreground/55">Signing secret</p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 break-all font-mono text-xs text-foreground">
+                    {createdSecret.secret}
+                  </code>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => {
+                      navigator.clipboard.writeText(createdSecret.secret);
+                      toast.success("Secret copied to clipboard.");
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+              <p className="text-xs text-foreground/45">
+                Use this secret to verify the <code className="font-mono">X-Nebula-Signature</code> header on incoming requests.
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setCreatedSecret(null)}>
+              <Check className="mr-1.5 h-3.5 w-3.5" /> I&apos;ve saved it
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function WebhookCard({
+  webhook: w,
+  onToggle,
+  onTest,
+  onDelete,
+  testing,
+}: {
+  webhook: WebhookRow;
+  onToggle: (id: string, active: boolean) => void;
+  onTest: (id: string) => void;
+  onDelete: () => void;
+  testing: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [deliveries, setDeliveries] = useState<Array<{
+    id: string;
+    event: string;
+    statusCode: number | null;
+    success: boolean;
+    duration: number | null;
+    createdAt: string;
+  }>>([]);
+  const [loadingDeliveries, setLoadingDeliveries] = useState(false);
+
+  const loadDeliveries = async () => {
+    setLoadingDeliveries(true);
+    try {
+      const res = await fetch(`/api/webhooks/${w.id}/deliveries`);
+      if (res.ok) {
+        const data = await res.json();
+        setDeliveries(data.deliveries);
+      }
+    } finally {
+      setLoadingDeliveries(false);
+    }
+  };
+
+  const toggleExpand = () => {
+    if (!expanded) loadDeliveries();
+    setExpanded((v) => !v);
+  };
+
+  return (
+    <div className="rounded-xl border border-border/60 bg-background/30 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <button
+          onClick={toggleExpand}
+          className="min-w-0 flex-1 text-left"
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "h-2 w-2 shrink-0 rounded-full",
+                w.active ? "bg-emerald-400" : "bg-muted-foreground/40"
+              )}
+            />
+            <p className="truncate font-mono text-sm font-medium">{w.url}</p>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {w.events.slice(0, 4).map((e) => (
+              <Badge key={e} variant="outline" className="border-0 bg-muted/50 text-[10px] font-mono">
+                {e}
+              </Badge>
+            ))}
+            {w.events.length > 4 && (
+              <Badge variant="outline" className="border-0 bg-muted/50 text-[10px]">
+                +{w.events.length - 4}
+              </Badge>
+            )}
+          </div>
+          <div className="mt-2 flex items-center gap-3 text-[11px] text-foreground/45">
+            {w.lastFiredAt ? (
+              <span className="flex items-center gap-1">
+                {w.lastStatus && w.lastStatus >= 200 && w.lastStatus < 300 ? (
+                  <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                ) : w.lastStatus ? (
+                  <XCircle className="h-3 w-3 text-red-400" />
+                ) : (
+                  <Clock className="h-3 w-3" />
+                )}
+                Last fired {new Date(w.lastFiredAt).toLocaleDateString()}
+                {w.lastStatus ? ` · ${w.lastStatus}` : ""}
+              </span>
+            ) : (
+              <span className="flex items-center gap-1">
+                <Clock className="h-3 w-3" /> Never fired
+              </span>
+            )}
+            <span className="text-foreground/30">·</span>
+            <span className="text-foreground/45">{expanded ? "Hide" : "View"} deliveries</span>
+          </div>
+        </button>
+        <div className="flex items-center gap-1">
+          <Switch
+            checked={w.active}
+            onCheckedChange={(v) => onToggle(w.id, v)}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0"
+            onClick={() => onTest(w.id)}
+            disabled={testing}
+          >
+            {testing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+            onClick={onDelete}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Delivery log */}
+      {expanded && (
+        <div className="mt-3 border-t border-border/50 pt-3">
+          {loadingDeliveries ? (
+            <div className="flex items-center gap-2 py-3 text-xs text-foreground/50">
+              <Loader2 className="h-3 w-3 animate-spin" /> Loading deliveries…
+            </div>
+          ) : deliveries.length === 0 ? (
+            <p className="py-3 text-center text-xs text-foreground/45">
+              No deliveries yet. Click the send button to test.
+            </p>
+          ) : (
+            <div className="max-h-48 space-y-1 overflow-y-auto scrollbar-thin">
+              {deliveries.map((d) => (
+                <div
+                  key={d.id}
+                  className="flex items-center gap-2 rounded-md bg-background/40 px-2.5 py-1.5 text-xs"
+                >
+                  {d.success ? (
+                    <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
+                  ) : (
+                    <XCircle className="h-3 w-3 shrink-0 text-red-400" />
+                  )}
+                  <span className="shrink-0 font-mono text-[11px] text-foreground/60">
+                    {d.statusCode ?? "ERR"}
+                  </span>
+                  <span className="shrink-0 font-mono text-[11px] text-foreground/45">
+                    {d.event}
+                  </span>
+                  {d.duration != null && (
+                    <span className="shrink-0 text-[10px] text-foreground/35">
+                      {d.duration}ms
+                    </span>
+                  )}
+                  <span className="ml-auto shrink-0 text-[10px] text-foreground/35">
+                    {new Date(d.createdAt).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { PageTransition } from "@/components/dashboard/page-transition";
 import { HelpWidget } from "@/components/dashboard/help-widget";
 import { DashboardEnhancements } from "@/components/dashboard/dashboard-enhancements";
+import { DashboardBreadcrumb } from "@/components/dashboard/breadcrumb";
 
 export default async function DashboardLayout({
   children,
@@ -28,6 +29,9 @@ export default async function DashboardLayout({
           }}
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mb-4">
+            <DashboardBreadcrumb />
+          </div>
           <PageTransition>{children}</PageTransition>
         </main>
       </div>

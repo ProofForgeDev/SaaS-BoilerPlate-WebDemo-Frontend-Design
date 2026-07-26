@@ -743,3 +743,57 @@ Task: Chat rate limiting + theme server sync + webhook configuration UI + profil
 3. Add a breadcrumb navigation component to dashboard sub-pages.
 4. Add a "copy webhook secret" UI (show the secret once on creation with a copy button).
 5. Add email notification preferences for webhook failures.
+
+---
+Task ID: 20 (webDevReview cron round 9)
+Agent: orchestrator (webDevReview)
+Task: Webhook delivery log + copy-secret UI + breadcrumb navigation + loading skeletons.
+
+## Current Project Status Assessment
+- Project was stable from round 8 (all 10 pages 200, lint clean, zero console errors/warnings).
+- Priority items from round 8: webhook delivery log, copy-secret UI, breadcrumb navigation, loading skeletons.
+
+## Completed Modifications
+
+### 1. Webhook delivery log
+- **Prisma model**: Added `WebhookDelivery` (id, webhookId, event, payload, statusCode, response, duration, success, attempt, createdAt). Pushed to DB.
+- **Updated test endpoint**: `src/app/api/webhooks/test/route.ts` — now logs every delivery attempt to `WebhookDelivery` with statusCode, response (capped 2000 chars), duration (ms), success flag. Records both successes and failures.
+- **Deliveries API**: `src/app/api/webhooks/[id]/deliveries/route.ts` — GET returns the last 20 delivery attempts + success/failed counts.
+- **WebhookCard component**: `src/components/dashboard/webhooks-manager.tsx` — refactored each webhook into an expandable card. Clicking the card toggles a delivery log section that fetches + displays recent deliveries (status code, event, duration, timestamp) with success/error icons. Scrollable (max-h-48) with custom scrollbar.
+- **Verified**: created a webhook, clicked test, expanded the card → delivery log shows "503 webhook.test 933ms 7/26/2026, 9:12:30 AM".
+
+### 2. Copy webhook secret UI
+- **Secret reveal dialog**: After creating a webhook, a dialog appears showing the endpoint URL + signing secret (`whsec_…`) with a copy button. Warning text: "Copy your signing secret now. You won't be able to see it again." + explanation of the X-Nebula-Signature header. "I've saved it" button dismisses.
+- **Verified**: created a new webhook → "Webhook created" dialog appeared with the `whsec_` secret + copy button.
+
+### 3. Breadcrumb navigation
+- **Component**: `src/components/dashboard/breadcrumb.tsx` — client component that reads the pathname and renders a breadcrumb trail (Home icon → segment names). Uses a ROUTE_NAMES map for friendly labels. Hidden on the main dashboard (/dashboard). Last segment is non-clickable (current page).
+- **Layout**: Added `<DashboardBreadcrumb />` above the page content in the dashboard layout, with a `mb-4` spacer.
+- **Verified**: breadcrumb shows on /analytics ("Overview › Analytics"), /settings ("Overview › Settings"), etc. Hidden on /dashboard.
+
+### 4. Loading skeletons for analytics + integrations
+- Created `loading.tsx` for `/analytics` and `/integrations` using the existing `GenericPageSkeleton` component.
+- These show during route rendering for a smooth loading experience.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 10 dashboard pages + project detail: 200, 0 console errors, 0 runtime errors ✓
+- Webhook delivery log: expandable card shows delivery attempts with status/duration/timestamp ✓
+- Copy-secret dialog: appears on creation with the secret + copy button ✓
+- Breadcrumb: shows on sub-pages, hidden on main dashboard ✓
+- Loading skeletons: render for analytics + integrations ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- Integrations are still mock (no real OAuth). Connect/disconnect is client-side state only.
+- Analytics data is mostly mock (only the "account at a glance" card uses real DB counts).
+- Webhook secrets are stored in plaintext in the DB (would use encryption in production).
+- Webhook deliveries don't auto-retry on failure (would need a queue + retry job).
+- The breadcrumb doesn't show dynamic segment names (e.g., project slugs show as the slug, not the project name).
+
+## Priority Recommendations for Next Phase
+1. Add webhook auto-retry on failure (exponential backoff, max 3 attempts).
+2. Show project name instead of slug in breadcrumbs (fetch from DB).
+3. Add real OAuth integration for Slack/GitHub (would require provider credentials).
+4. Add email notification preferences for webhook failures.
+5. Add a global search that indexes across projects, activity, team members, etc.
