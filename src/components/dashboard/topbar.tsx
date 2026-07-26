@@ -13,11 +13,17 @@ import {
   CreditCard,
   ChevronsUpDown,
   Plus,
+  Bell,
+  LayoutDashboard,
+  Activity,
+  Users,
+  KeyRound,
+  FolderKanban,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/brand/theme-toggle";
 import { Logo } from "@/components/brand/logo";
+import { CommandPalette } from "@/components/dashboard/command-palette";
 import {
   Sheet,
   SheetContent,
@@ -33,22 +39,68 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useDashboardStore } from "@/lib/stores/dashboard";
 import { cn } from "@/lib/utils";
-import {
-  LayoutDashboard,
-  Activity,
-  Users,
-  KeyRound,
-} from "lucide-react";
 
 const MOBILE_NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/team", label: "Team", icon: Users },
   { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/developers", label: "API & Keys", icon: KeyRound },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
+];
+
+type Notification = {
+  id: string;
+  title: string;
+  desc: string;
+  time: string;
+  unread: boolean;
+  type: "billing" | "team" | "system" | "api";
+};
+
+const NOTIFICATIONS: Notification[] = [
+  {
+    id: "n1",
+    title: "Payment received",
+    desc: "Your Pro subscription renewed successfully.",
+    time: "5m ago",
+    unread: true,
+    type: "billing",
+  },
+  {
+    id: "n2",
+    title: "New team member",
+    desc: "Tomás Rivera accepted your invitation.",
+    time: "1h ago",
+    unread: true,
+    type: "team",
+  },
+  {
+    id: "n3",
+    title: "API rate limit warning",
+    desc: "You've used 80% of your monthly API quota.",
+    time: "3h ago",
+    unread: true,
+    type: "api",
+  },
+  {
+    id: "n4",
+    title: "New feature: Webhooks",
+    desc: "Configure webhooks in the Developers page.",
+    time: "1d ago",
+    unread: false,
+    type: "system",
+  },
+  {
+    id: "n5",
+    title: "Weekly summary ready",
+    desc: "Your analytics report for last week is ready.",
+    time: "2d ago",
+    unread: false,
+    type: "system",
+  },
 ];
 
 export function DashboardTopbar({
@@ -58,8 +110,10 @@ export function DashboardTopbar({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { setMobileOpen } = useDashboardStore();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [notifs, setNotifs] = useState(NOTIFICATIONS);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   const initials = (user.name || user.email)
     .split(" ")
@@ -72,126 +126,210 @@ export function DashboardTopbar({
     pathname === n.href || (n.href !== "/dashboard" && pathname.startsWith(n.href))
   )?.label ?? "Overview";
 
+  const unreadCount = notifs.filter((n) => n.unread).length;
+
+  const markAllRead = () => {
+    setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
+  };
+
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/50 bg-background/70 px-4 backdrop-blur-xl sm:px-6">
-      {/* Mobile nav */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetTrigger asChild>
-          <button
-            aria-label="Open menu"
-            className="grid h-9 w-9 place-items-center rounded-lg border border-border/60 lg:hidden"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
-        </SheetTrigger>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <div className="flex h-16 items-center border-b border-border/50 px-5">
-            <Logo />
-          </div>
-          <nav className="space-y-1 p-3">
-            {MOBILE_NAV.map((item) => {
-              const active =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setSheetOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
-                    active
-                      ? "bg-brand-gradient-soft text-foreground"
-                      : "text-foreground/60 hover:bg-accent"
-                  )}
-                >
-                  <item.icon className="h-[18px] w-[18px]" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </SheetContent>
-      </Sheet>
-
-      <div className="hidden lg:block">
-        <h1 className="text-base font-semibold">{pageTitle}</h1>
-      </div>
-
-      {/* Search */}
-      <div className="relative ml-auto hidden w-64 md:block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" />
-        <Input
-          placeholder="Search…"
-          className="h-9 bg-background/50 pl-9 text-sm"
-        />
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] text-foreground/50 lg:block">
-          ⌘K
-        </kbd>
-      </div>
-
-      <Button
-        size="sm"
-        asChild
-        className="ml-auto hidden bg-brand-gradient text-white hover:opacity-90 md:ml-0 sm:inline-flex"
-      >
-        <Link href="/dashboard">
-          <Plus className="mr-1 h-3.5 w-3.5" /> New project
-        </Link>
-      </Button>
-
-      <ThemeToggle />
-
-      {/* User menu */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-2 py-1.5 transition-colors hover:bg-accent">
-            <Avatar className="h-7 w-7">
-              <AvatarFallback className="bg-brand-gradient text-[11px] font-semibold text-white">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <span className="hidden text-sm font-medium sm:block">
-              {user.name?.split(" ")[0] ?? user.email.split("@")[0]}
-            </span>
-            <ChevronsUpDown className="h-3.5 w-3.5 text-foreground/40" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuLabel>
-            <div className="flex flex-col">
-              <span className="text-sm font-medium">{user.name ?? "User"}</span>
-              <span className="truncate text-xs font-normal text-foreground/55">
-                {user.email}
-              </span>
+    <>
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/50 bg-background/70 px-4 backdrop-blur-xl sm:px-6">
+        {/* Mobile nav */}
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetTrigger asChild>
+            <button
+              aria-label="Open menu"
+              className="grid h-9 w-9 place-items-center rounded-lg border border-border/60 lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-72 p-0">
+            <SheetTitle className="sr-only">Navigation</SheetTitle>
+            <div className="flex h-16 items-center border-b border-border/50 px-5">
+              <Logo />
             </div>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link href="/settings">
-              <UserIcon className="mr-2 h-4 w-4" /> Profile
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/billing">
-              <CreditCard className="mr-2 h-4 w-4" /> Billing
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/settings">
-              <SettingsIcon className="mr-2 h-4 w-4" /> Settings
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => signOut({ callbackUrl: "/" })}
-            className="text-destructive focus:text-destructive"
-          >
-            <LogOut className="mr-2 h-4 w-4" /> Sign out
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </header>
+            <nav className="space-y-1 p-3">
+              {MOBILE_NAV.map((item) => {
+                const active =
+                  pathname === item.href ||
+                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setSheetOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
+                      active
+                        ? "bg-brand-gradient-soft text-foreground"
+                        : "text-foreground/60 hover:bg-accent"
+                    )}
+                  >
+                    <item.icon className="h-[18px] w-[18px]" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </SheetContent>
+        </Sheet>
+
+        <div className="hidden lg:block">
+          <h1 className="text-base font-semibold">{pageTitle}</h1>
+        </div>
+
+        {/* Search — opens command palette */}
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="relative ml-auto hidden h-9 w-64 items-center rounded-lg border border-border/60 bg-background/50 text-left text-sm text-foreground/45 transition-colors hover:bg-accent/40 md:flex"
+        >
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" />
+          <span className="pl-9">Search…</span>
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] text-foreground/50 lg:block">
+            ⌘K
+          </kbd>
+        </button>
+
+        {/* Mobile search icon */}
+        <button
+          onClick={() => setPaletteOpen(true)}
+          aria-label="Search"
+          className="ml-auto grid h-9 w-9 place-items-center rounded-lg border border-border/60 md:hidden"
+        >
+          <Search className="h-4 w-4" />
+        </button>
+
+        {/* New project */}
+        <Button
+          size="sm"
+          className="hidden bg-brand-gradient text-white hover:opacity-90 md:ml-0 sm:inline-flex"
+          onClick={() => router.push("/projects")}
+        >
+          <Plus className="mr-1 h-3.5 w-3.5" /> New project
+        </Button>
+
+        {/* Notifications */}
+        <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+          <DropdownMenuTrigger asChild>
+            <button
+              aria-label="Notifications"
+              className="relative grid h-9 w-9 place-items-center rounded-lg border border-border/60 bg-background/40 text-foreground/70 transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand-gradient px-1 text-[10px] font-semibold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80 p-0">
+            <div className="flex items-center justify-between border-b border-border/50 px-4 py-3">
+              <span className="text-sm font-semibold">Notifications</span>
+              {unreadCount > 0 && (
+                <button
+                  onClick={markAllRead}
+                  className="text-xs text-foreground/55 hover:text-foreground"
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+            <div className="max-h-80 overflow-y-auto scrollbar-thin">
+              {notifs.map((n) => (
+                <button
+                  key={n.id}
+                  onClick={() => setNotifOpen(false)}
+                  className="flex w-full items-start gap-3 border-b border-border/40 px-4 py-3 text-left transition-colors hover:bg-accent/40 last:border-0"
+                >
+                  <span
+                    className={cn(
+                      "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                      n.unread ? "bg-brand-gradient" : "bg-transparent"
+                    )}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={cn("text-sm", n.unread ? "font-medium" : "text-foreground/70")}>
+                        {n.title}
+                      </p>
+                      <span className="shrink-0 text-[11px] text-foreground/40">{n.time}</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-foreground/55">{n.desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div className="border-t border-border/50 p-2">
+              <Button asChild variant="ghost" size="sm" className="w-full text-xs">
+                <Link href="/activity">
+                  <Activity className="mr-1.5 h-3 w-3" /> View all activity
+                </Link>
+              </Button>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <ThemeToggle />
+
+        {/* User menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-2 py-1.5 transition-colors hover:bg-accent">
+              <Avatar className="h-7 w-7">
+                <AvatarFallback className="bg-brand-gradient text-[11px] font-semibold text-white">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+              <span className="hidden text-sm font-medium sm:block">
+                {user.name?.split(" ")[0] ?? user.email.split("@")[0]}
+              </span>
+              <ChevronsUpDown className="h-3.5 w-3.5 text-foreground/40" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuLabel>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">{user.name ?? "User"}</span>
+                <span className="truncate text-xs font-normal text-foreground/55">
+                  {user.email}
+                </span>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/settings">
+                <UserIcon className="mr-2 h-4 w-4" /> Profile
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/billing">
+                <CreditCard className="mr-2 h-4 w-4" /> Billing
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setPaletteOpen(true)}>
+              <Search className="mr-2 h-4 w-4" /> Command palette
+              <span className="ml-auto text-[10px] text-foreground/40">⌘K</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings">
+                <SettingsIcon className="mr-2 h-4 w-4" /> Settings
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="text-destructive focus:text-destructive"
+            >
+              <LogOut className="mr-2 h-4 w-4" /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+
+      <CommandPalette user={user} open={paletteOpen} onOpenChange={setPaletteOpen} />
+    </>
   );
 }

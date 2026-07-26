@@ -199,3 +199,84 @@ Stage Summary:
 - Screenshots saved: preview-landing.png, preview-dashboard.png, preview-settings.png, preview-billing.png, preview-team.png, preview-developers.png, preview-activity.png, plus mobile variants.
 - Docs delivered: README.md (26KB sales-oriented), CHANGELOG.md, LICENSE (dual MIT+commercial), .env.example, Dockerfile, docker-compose.yml, .dockerignore, .github/workflows/ci.yml + deploy.yml.
 - Remaining: create the 15-min webDevReview cron job.
+
+---
+Task ID: 12 (webDevReview cron round 1)
+Agent: orchestrator (webDevReview)
+Task: QA assessment + premium feature additions (command palette, onboarding, projects, skeletons, page transitions, notifications).
+
+## Current Project Status Assessment
+- Project was feature-complete and stable (all 7 dashboard pages return 200, zero console errors).
+- `bun run lint` passes clean.
+- Identified gap: topbar advertised ⌘K but no command palette existed (broken promise). No loading skeletons (spec requirement). No page transitions (spec requirement). Plans referenced project limits but no Projects page existed. No notifications dropdown.
+
+## Completed Modifications
+
+### 1. Command Palette (⌘K) — `src/components/dashboard/command-palette.tsx`
+- Full cmdk-based command palette triggered by ⌘K / Ctrl+K globally.
+- Groups: Navigation (6 items: Overview, Projects, Activity, Team, Billing, API&Keys, Settings), Actions (Create project, Create API key, Invite member, Upgrade plan), Preferences (toggle theme), Account (Sign out).
+- Fuzzy search across label + keywords. Keyboard shortcuts shown (G D, G P, C P, etc.).
+- Controlled component pattern: parent topbar manages `open` state, palette listens for ⌘K.
+- Verified: ⌘K opens palette, typing "proj" filters to "Go to Projects" + "Create project", clicking navigates.
+
+### 2. Notifications Dropdown — `src/components/dashboard/topbar.tsx` (updated)
+- Bell icon with unread badge count (gradient pill).
+- Dropdown with 5 mock notifications (billing, team, api, system types) with title/desc/timestamp.
+- "Mark all read" button clears unread state. "View all activity" links to /activity.
+- Scrollable list with custom scrollbar.
+
+### 3. Onboarding Checklist — `src/components/dashboard/onboarding-checklist.tsx`
+- 5-step checklist: Complete profile, Create first project, Generate API key, Invite team member, Set up billing.
+- Steps auto-completed from DB state (counts apiKeys, projects, teamMembers; checks plan != free).
+- Progress bar with gradient fill. Dismissible (localStorage persistence).
+- Manual check/uncheck toggles per step. "All done" celebration state.
+- Integrated into dashboard page with real DB queries for completion status.
+
+### 4. Projects Feature
+- **Prisma model**: `Project` (id, name, slug, description, status, color, userId, apiKeyId) with unique [userId, slug].
+- **API routes**: `src/app/api/projects/route.ts` (GET list, POST create, DELETE by id). Zod validation, slugify, activity logging.
+- **Projects page**: `src/app/(dashboard)/projects/page.tsx` (server) + `src/components/dashboard/projects-manager.tsx` (client).
+  - Grid of project cards with color-coded headers, status badges, descriptions, create dates.
+  - Create dialog with name/description/color picker (7 colors).
+  - Delete with AlertDialog confirmation.
+  - Empty state with CTA. Plan limit warning when at capacity.
+  - "New project" button in topbar now links to /projects.
+- Added to sidebar nav + mobile nav + middleware matcher + command palette.
+
+### 5. Page Transitions — `src/components/dashboard/page-transition.tsx`
+- Framer Motion wrapper using pathname as key for re-animation on route change.
+- Subtle fade + slide-up (opacity 0→1, y 8→0, 250ms, custom ease).
+- Wrapped dashboard layout children.
+
+### 6. Loading Skeletons
+- `src/components/dashboard/dashboard-skeleton.tsx`: full dashboard skeleton (greeting, onboarding, 4 stat cards, 2 chart cards).
+- `src/components/dashboard/generic-skeleton.tsx`: reusable skeleton for other pages.
+- `loading.tsx` files for all 7 dashboard routes: dashboard, projects, settings, billing, team, developers, activity.
+
+### 7. Fixes
+- Fixed `useLocalStorage` hook lint errors (setState-in-effect → scheduled microtask update).
+- Fixed topbar "New project" button to link to /projects instead of /dashboard.
+- Added Projects to sidebar nav, mobile nav, middleware matcher.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 7 dashboard pages (dashboard, projects, activity, billing, team, developers, settings): 200, 0 console errors ✓
+- Command palette: ⌘K opens, search filters, click navigates ✓
+- Notifications: dropdown opens, shows 5 notifications, mark-all-read works ✓
+- Onboarding: auto-detects completed steps from DB, progress bar fills, dismissible ✓
+- Projects: create flow works (Driftboard App created, appears in grid), empty state shows ✓
+- Mobile responsive (390px): all pages render correctly ✓
+- Page transitions: subtle fade+slide on route change ✓
+
+## Unresolved Issues / Risks
+- The `middleware` file convention shows a deprecation warning ("use proxy instead") — cosmetic, doesn't affect functionality. Could rename to `proxy.ts` in a future round.
+- Notifications are mock data (not persisted). Could wire to real ActivityLog entries in a future round.
+- Projects page "Open" and "Rename" dropdown items are cosmetic (no-op). Could implement project detail page in a future round.
+- OpenAPI spec at /api/openapi doesn't yet include the new /api/projects endpoints.
+
+## Priority Recommendations for Next Phase
+1. Add `/api/projects` endpoints to the OpenAPI spec.
+2. Build a project detail page (`/projects/[slug]`) showing per-project API keys, usage charts, and settings.
+3. Wire notifications to real ActivityLog entries (last 5 unread).
+4. Add a settings → Appearance tab (accent color customization).
+5. Rename `middleware.ts` → `proxy.ts` to silence the deprecation warning.

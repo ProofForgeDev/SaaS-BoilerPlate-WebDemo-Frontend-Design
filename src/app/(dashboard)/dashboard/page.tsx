@@ -23,6 +23,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUserWithSubscription } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 
 const REVENUE_DATA = [
   { name: "Jan", revenue: 12400, mrr: 9800 },
@@ -100,6 +102,27 @@ export default async function DashboardPage() {
   const plan = user?.subscription?.plan ?? "free";
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
+  // Determine completed onboarding steps from DB state
+  const [apiKeysCount, projectsCount, teamMembersCount] = user
+    ? await Promise.all([
+        db.apiKey.count({ where: { userId: user.id, revokedAt: null } }),
+        db.project.count({ where: { userId: user.id } }),
+        db.teamMember.count({
+          where: {
+            user: { id: user.id },
+            role: { not: "owner" },
+          },
+        }),
+      ])
+    : [0, 0, 0];
+
+  const completedSteps: string[] = [];
+  if (user?.name && user.name !== "Demo Founder") completedSteps.push("profile");
+  if (projectsCount > 0) completedSteps.push("project");
+  if (apiKeysCount > 0) completedSteps.push("apikey");
+  if (teamMembersCount > 0) completedSteps.push("team");
+  if (plan !== "free") completedSteps.push("billing");
+
   return (
     <div className="space-y-6">
       {/* Greeting */}
@@ -123,6 +146,9 @@ export default async function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      {/* Onboarding checklist */}
+      <OnboardingChecklist userName={firstName} completedSteps={completedSteps} />
 
       {/* Stat cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
