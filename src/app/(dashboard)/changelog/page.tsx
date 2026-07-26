@@ -1,8 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sparkles, Zap, Bug, Shield, Palette, Users, FolderKanban } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Sparkles, Zap } from "lucide-react";
 import { ChangelogSeenMarker } from "@/components/dashboard/changelog-seen-marker";
+import { ChangelogTimeline } from "@/components/dashboard/changelog-timeline";
 
 const VERSIONS = [
   {
@@ -10,7 +10,7 @@ const VERSIONS = [
     date: "Jul 26, 2025",
     tag: "latest",
     title: "Appearance, keyboard shortcuts & help widget",
-    icon: Palette,
+    iconName: "Palette",
     color: "oklch(0.65 0.24 285)",
     items: [
       { type: "feature", text: "Settings → Appearance tab with 8 accent color presets" },
@@ -28,7 +28,7 @@ const VERSIONS = [
     date: "Jul 20, 2025",
     tag: null,
     title: "Projects, command palette & onboarding",
-    icon: FolderKanban,
+    iconName: "FolderKanban",
     color: "oklch(0.7 0.2 330)",
     items: [
       { type: "feature", text: "Projects feature with per-project detail pages" },
@@ -45,7 +45,7 @@ const VERSIONS = [
     date: "Jul 10, 2025",
     tag: null,
     title: "Team management & developer API",
-    icon: Users,
+    iconName: "Users",
     color: "oklch(0.72 0.18 150)",
     items: [
       { type: "feature", text: "Team management with invite + role management" },
@@ -60,7 +60,7 @@ const VERSIONS = [
     date: "Jun 28, 2025",
     tag: null,
     title: "Billing, settings & premium UI",
-    icon: Zap,
+    iconName: "Zap",
     color: "oklch(0.75 0.18 80)",
     items: [
       { type: "feature", text: "Stripe billing (checkout, portal, cancel, webhooks)" },
@@ -75,7 +75,7 @@ const VERSIONS = [
     date: "Jun 1, 2025",
     tag: null,
     title: "Initial public release",
-    icon: Sparkles,
+    iconName: "Sparkles",
     color: "oklch(0.7 0.18 200)",
     items: [
       { type: "feature", text: "NextAuth v4 with email/password + Google OAuth" },
@@ -87,13 +87,7 @@ const VERSIONS = [
   },
 ];
 
-const TYPE_STYLES: Record<string, { label: string; className: string }> = {
-  feature: { label: "New", className: "bg-emerald-500/15 text-emerald-400" },
-  improvement: { label: "Improved", className: "bg-blue-500/15 text-blue-400" },
-  fix: { label: "Fixed", className: "bg-amber-500/15 text-amber-400" },
-  security: { label: "Security", className: "bg-purple-500/15 text-purple-400" },
-};
-
+// Map icon names to components for the client timeline
 export default function ChangelogPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -114,56 +108,8 @@ export default function ChangelogPage() {
         </Badge>
       </div>
 
-      {/* Timeline */}
-      <div className="relative">
-        {/* Vertical line */}
-        <div className="absolute left-[19px] top-2 bottom-2 w-px bg-border/60 sm:left-[27px]" />
-
-        <div className="space-y-8">
-          {VERSIONS.map((v) => (
-            <div key={v.version} className="relative pl-12 sm:pl-16">
-              {/* Node */}
-              <div
-                className="absolute left-0 top-1 grid h-10 w-10 place-items-center rounded-xl border border-border/60 bg-card text-white shadow-lg sm:h-14 sm:w-14"
-                style={{ backgroundColor: v.color }}
-              >
-                <v.icon className="h-5 w-5 sm:h-6 sm:w-6" />
-              </div>
-
-              {/* Content */}
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-lg font-semibold">v{v.version}</span>
-                  <span className="text-xs text-foreground/45">{v.date}</span>
-                  {v.tag === "latest" && (
-                    <Badge className="bg-brand-gradient text-white">Latest</Badge>
-                  )}
-                </div>
-                <p className="text-sm font-medium text-foreground/80">{v.title}</p>
-
-                <ul className="space-y-1.5 pt-1">
-                  {v.items.map((item, i) => {
-                    const style = TYPE_STYLES[item.type] ?? TYPE_STYLES.feature;
-                    return (
-                      <li key={i} className="flex items-start gap-2.5 text-sm">
-                        <span
-                          className={cn(
-                            "mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-                            style.className
-                          )}
-                        >
-                          {style.label}
-                        </span>
-                        <span className="text-foreground/70">{item.text}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* Filterable timeline */}
+      <ChangelogTimeline versions={VERSIONS} />
 
       {/* Footer */}
       <Card className="border-border/60 bg-card/40 backdrop-blur">

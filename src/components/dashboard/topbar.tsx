@@ -22,6 +22,7 @@ import {
   FolderKanban,
   ScrollText,
   Blocks,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/brand/theme-toggle";
@@ -46,6 +47,7 @@ import { cn } from "@/lib/utils";
 
 const MOBILE_NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/integrations", label: "Integrations", icon: Blocks },
   { href: "/activity", label: "Activity", icon: Activity },

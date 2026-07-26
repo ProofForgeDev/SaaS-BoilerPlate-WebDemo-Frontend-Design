@@ -19,6 +19,7 @@ import {
   FolderKanban,
   ScrollText,
   Blocks,
+  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -81,6 +82,14 @@ export function CommandPalette({
       shortcut: "G D",
       group: "Navigation",
       keywords: "dashboard home",
+    },
+    {
+      label: "Go to Analytics",
+      icon: BarChart3,
+      action: () => navigate("/analytics"),
+      shortcut: "G N",
+      group: "Navigation",
+      keywords: "analytics insights charts metrics cohort retention revenue",
     },
     {
       label: "Go to Projects",

@@ -98,6 +98,30 @@ export function AccentProvider({ children }: { children: React.ReactNode }) {
   const [accent, setAccentState] = useState("indigo");
 
   useEffect(() => {
+    // 1. Try server-side preferences first (synced across devices)
+    let applied = false;
+    fetch("/api/preferences")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.preferences?.accent) {
+          const preset = ACCENT_PRESETS.find((p) => p.id === data.preferences.accent);
+          if (preset) {
+            setAccentState(preset.id);
+            applyAccent(preset);
+            try {
+              localStorage.setItem("nebula-accent", preset.id);
+            } catch {
+              // ignore
+            }
+            applied = true;
+          }
+        }
+      })
+      .catch(() => {
+        // ignore — fall back to localStorage
+      });
+
+    // 2. Fallback to localStorage (immediate, while server fetch is in flight)
     let preset: AccentPreset | undefined;
     try {
       const stored = localStorage.getItem("nebula-accent");
@@ -107,7 +131,7 @@ export function AccentProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
-    if (preset) {
+    if (preset && !applied) {
       // Defer setState to avoid cascading renders (lint: set-state-in-effect).
       Promise.resolve().then(() => {
         setAccentState(preset!.id);
@@ -126,6 +150,14 @@ export function AccentProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
+    // Sync to server (fire-and-forget)
+    fetch("/api/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accent: id }),
+    }).catch(() => {
+      // ignore — localStorage is the fallback
+    });
   }, []);
 
   return (

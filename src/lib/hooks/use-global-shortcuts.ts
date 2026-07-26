@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 
 const G_SHORTCUTS: Record<string, string> = {
   d: "/dashboard",
+  n: "/analytics",
   p: "/projects",
   i: "/integrations",
   a: "/activity",

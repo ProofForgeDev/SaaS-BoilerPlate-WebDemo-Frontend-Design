@@ -25,7 +25,9 @@ function rateLimitedResponse(reset: number, limit: number, remaining: number) {
   );
 }
 
-/** GET /api/usage — current usage + plan limits for the requesting user. */
+/** GET /api/usage — current usage + plan limits for the requesting user.
+ *  Optional ?projectId=<id> scopes the usage to a single project.
+ */
 export async function GET(req: Request) {
   const { user, apiKey } = await getRequestUser(req);
   if (!user) return unauthorizedResponse();
@@ -39,15 +41,34 @@ export async function GET(req: Request) {
     return rateLimitedResponse(rl.reset, rl.limit, rl.remaining);
   }
 
+  // Optional project scoping
+  const { searchParams } = new URL(req.url);
+  const projectId = searchParams.get("projectId");
+  let project: { id: string; name: string; slug: string } | null = null;
+  if (projectId) {
+    project = await db.project.findFirst({
+      where: { id: projectId, userId: user.id },
+      select: { id: true, name: true, slug: true },
+    });
+    if (!project) {
+      return NextResponse.json(
+        { error: "Project not found or not owned by user." },
+        { status: 404 }
+      );
+    }
+  }
+
   // Look up the user's subscription so we can derive hard plan limits.
   const sub = await db.subscription.findUnique({ where: { userId: user.id } });
   const planId = sub?.plan ?? user.plan ?? "free";
   const plan = PLANS.find((p) => p.id === planId) ?? PLANS[0];
 
   // Mock usage numbers — in production these would aggregate UsageRecord.
-  const apiCallsUsed = Math.floor(plan.limits.apiRequests * 0.34);
+  // When project-scoped, use a fraction of the account-wide usage.
+  const projectFraction = project ? 0.42 : 1;
+  const apiCallsUsed = Math.floor(plan.limits.apiRequests * 0.34 * projectFraction);
   const storageLimit = planId === "free" ? 1_000 : planId === "pro" ? 50_000 : 1_000_000;
-  const storageUsed = Math.floor(storageLimit * 0.18);
+  const storageUsed = Math.floor(storageLimit * 0.18 * projectFraction);
 
   const seatsUsed = await db.teamMember.count({
     where: { team: { ownerId: user.id } },
@@ -55,6 +76,7 @@ export async function GET(req: Request) {
 
   const response = NextResponse.json({
     plan: planId,
+    ...(project ? { project: { id: project.id, name: project.name, slug: project.slug } } : {}),
     apiCalls: {
       used: apiCallsUsed,
       limit: plan.limits.apiRequests, // -1 means unlimited

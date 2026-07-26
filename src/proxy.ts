@@ -17,6 +17,7 @@ export default withAuth({
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/analytics/:path*",
     "/projects/:path*",
     "/integrations/:path*",
     "/settings/:path*",
@@ -26,6 +27,7 @@ export const config = {
     "/developers/:path*",
     "/changelog/:path*",
     "/api/user/:path*",
+    "/api/preferences/:path*",
     "/api/api-keys/:path*",
     "/api/team/:path*",
     "/api/activity/:path*",

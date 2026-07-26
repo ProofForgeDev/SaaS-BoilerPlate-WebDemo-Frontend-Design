@@ -15,6 +15,7 @@ import {
   FolderKanban,
   ScrollText,
   Blocks,
+  BarChart3,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ const LATEST_VERSION = "2.5.0";
 
 const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/integrations", label: "Integrations", icon: Blocks },
   { href: "/activity", label: "Activity", icon: Activity },
