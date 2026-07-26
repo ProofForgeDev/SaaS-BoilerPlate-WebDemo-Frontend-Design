@@ -151,6 +151,12 @@ export function AppearanceForm() {
               onCheckedChange={(v) => {
                 setReduceMotion(v);
                 toast.success(`Motion ${v ? "reduced" : "enabled"}.`);
+                // Sync to server (fire-and-forget)
+                fetch("/api/preferences", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ reduceMotion: v }),
+                }).catch(() => {});
               }}
             />
           </div>
@@ -171,6 +177,12 @@ export function AppearanceForm() {
               onCheckedChange={(v) => {
                 setCompactMode(v);
                 toast.success(`Compact mode ${v ? "on" : "off"}.`);
+                // Sync to server (fire-and-forget)
+                fetch("/api/preferences", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ compactMode: v }),
+                }).catch(() => {});
               }}
             />
           </div>

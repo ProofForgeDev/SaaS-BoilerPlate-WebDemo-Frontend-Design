@@ -28,6 +28,7 @@ export const config = {
     "/changelog/:path*",
     "/api/user/:path*",
     "/api/preferences/:path*",
+    "/api/chat/:path*",
     "/api/api-keys/:path*",
     "/api/team/:path*",
     "/api/activity/:path*",

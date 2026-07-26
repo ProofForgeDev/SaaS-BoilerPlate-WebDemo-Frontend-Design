@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import {
   Area,
   AreaChart,
@@ -24,10 +25,14 @@ import {
   Zap,
   ArrowUpRight,
   ArrowDownRight,
+  Download,
   type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { exportToCSV } from "@/lib/csv";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const tooltipStyle = {
@@ -77,12 +82,47 @@ export function AnalyticsClient({
   topEndpoints: Endpoint[];
   geoData: GeoDatum[];
 }) {
-  const totalRevenue = monthlyData.reduce((s, d) => s + d.revenue, 0);
-  const totalUsers = monthlyData[monthlyData.length - 1].users;
-  const prevUsers = monthlyData[monthlyData.length - 2].users;
+  const [range, setRange] = useState<"3m" | "6m" | "12m">("12m");
+
+  const rangeMonths = range === "3m" ? 3 : range === "6m" ? 6 : 12;
+  const rangedData = useMemo(
+    () => monthlyData.slice(-rangeMonths),
+    [monthlyData, rangeMonths]
+  );
+
+  const totalRevenue = rangedData.reduce((s, d) => s + d.revenue, 0);
+  const totalUsers = rangedData[rangedData.length - 1].users;
+  const prevUsers = rangedData[rangedData.length - 2]?.users ?? totalUsers;
   const userGrowth = (((totalUsers - prevUsers) / prevUsers) * 100).toFixed(1);
-  const avgChurn = (monthlyData.reduce((s, d) => s + d.churn, 0) / monthlyData.length).toFixed(1);
-  const avgExpansion = (monthlyData.reduce((s, d) => s + d.expansion, 0) / monthlyData.length).toFixed(1);
+  const avgChurn = (rangedData.reduce((s, d) => s + d.churn, 0) / rangedData.length).toFixed(1);
+  const avgExpansion = (rangedData.reduce((s, d) => s + d.expansion, 0) / rangedData.length).toFixed(1);
+
+  const handleExport = () => {
+    exportToCSV(
+      rangedData.map((d) => ({
+        month: d.month,
+        revenue: d.revenue,
+        users: d.users,
+        churn: d.churn,
+        expansion: d.expansion,
+      })),
+      `nebula-analytics-${range}-${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        { key: "month", label: "Month" },
+        { key: "revenue", label: "Revenue (USD)" },
+        { key: "users", label: "Users" },
+        { key: "churn", label: "Churn (%)" },
+        { key: "expansion", label: "Expansion (%)" },
+      ]
+    );
+    toast.success(`Exported ${rangedData.length} months of analytics data.`);
+  };
+
+  const RANGE_OPTIONS: { id: "3m" | "6m" | "12m"; label: string }[] = [
+    { id: "3m", label: "3M" },
+    { id: "6m", label: "6M" },
+    { id: "12m", label: "12M" },
+  ];
 
   return (
     <div className="space-y-6">
@@ -96,9 +136,31 @@ export function AnalyticsClient({
             Deep insights into your product&apos;s growth and performance.
           </p>
         </div>
-        <Badge className="bg-brand-gradient-soft text-foreground">
-          {plan.toUpperCase()} · {realStats.projects} projects
-        </Badge>
+        <div className="flex items-center gap-2">
+          {/* Date range selector */}
+          <div className="flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/40 p-0.5">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => setRange(opt.id)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                  range === opt.id
+                    ? "bg-brand-gradient-soft text-foreground"
+                    : "text-foreground/55 hover:text-foreground"
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" onClick={handleExport}>
+            <Download className="mr-1.5 h-3.5 w-3.5" /> Export
+          </Button>
+          <Badge className="bg-brand-gradient-soft text-foreground">
+            {plan.toUpperCase()} · {realStats.projects} projects
+          </Badge>
+        </div>
       </div>
 
       {/* KPI cards */}
@@ -151,7 +213,7 @@ export function AnalyticsClient({
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={280}>
-            <AreaChart data={monthlyData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+            <AreaChart data={rangedData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
               <defs>
                 <linearGradient id="revArea2" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="oklch(0.65 0.24 285)" stopOpacity={0.4} />
@@ -183,7 +245,7 @@ export function AnalyticsClient({
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
-              <LineChart data={monthlyData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+              <LineChart data={rangedData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="oklch(1 0 0 / 0.06)" vertical={false} />
                 <XAxis dataKey="month" stroke="oklch(0.68 0.02 280)" fontSize={10} tickLine={false} axisLine={false} />
                 <YAxis stroke="oklch(0.68 0.02 280)" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />

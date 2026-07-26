@@ -42,7 +42,7 @@ const FAQ_RESPONSES: Record<string, string> = {
   "theme": "Customize the appearance from Settings → Appearance. You can pick from 8 accent colors and switch between dark/light themes.",
 };
 
-function getAutoResponse(text: string): string {
+function getFallbackResponse(text: string): string {
   const lower = text.toLowerCase();
   for (const [key, response] of Object.entries(FAQ_RESPONSES)) {
     if (lower.includes(key)) return response;
@@ -60,39 +60,67 @@ export function HelpWidget() {
     {
       id: "welcome",
       role: "support",
-      text: "Hey! 👋 I'm Nebula's support assistant. Ask me anything, or pick a quick link below.",
+      text: "Hey! 👋 I'm Nebula's AI support assistant. Ask me anything about your dashboard, billing, API, or projects.",
       time: now(),
     },
   ]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    if (!input.trim() || typing) return;
+    const userText = input.trim();
     const userMsg: Message = {
       id: `u-${Date.now()}`,
       role: "user",
-      text: input.trim(),
+      text: userText,
       time: now(),
     };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setTyping(true);
 
-    // Simulate support response
-    setTimeout(() => {
-      const response = getAutoResponse(userMsg.text);
+    try {
+      // Build conversation history for the LLM (exclude the welcome message)
+      const history = messages
+        .filter((m) => m.id !== "welcome")
+        .map((m) => ({
+          role: m.role === "user" ? ("user" as const) : ("assistant" as const),
+          content: m.text,
+        }));
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: userText, history }),
+      });
+
+      const data = await res.json();
+      const responseText =
+        data.response ?? getFallbackResponse(userText);
+
       setMessages((prev) => [
         ...prev,
         {
           id: `s-${Date.now()}`,
           role: "support",
-          text: response,
+          text: responseText,
           time: now(),
         },
       ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `s-${Date.now()}`,
+          role: "support",
+          text: getFallbackResponse(userText),
+          time: now(),
+        },
+      ]);
+    } finally {
       setTyping(false);
-    }, 1200);
+    }
   };
 
   return (

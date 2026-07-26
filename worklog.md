@@ -627,3 +627,56 @@ Task: Server-side preferences sync + analytics page + project-scoped API + chang
 3. Add real OAuth integration for Slack/GitHub (would require provider credentials).
 4. Add a date-range selector on the analytics page (7d / 30d / 90d / 12m).
 5. Add CSV export for analytics data.
+
+---
+Task ID: 18 (webDevReview cron round 7)
+Agent: orchestrator (webDevReview)
+Task: LLM-powered help widget + server-side preference sync + analytics date-range + CSV export.
+
+## Current Project Status Assessment
+- Project was stable from round 6 (all 10 pages 200, lint clean, zero console errors/warnings).
+- Priority items from round 6: LLM help widget, sync reduce-motion/compact-mode to server, analytics date-range + CSV export.
+
+## Completed Modifications
+
+### 1. LLM-powered help widget (real AI conversational support)
+- **API route**: `src/app/api/chat/route.ts` — POST endpoint that uses `z-ai-web-dev-sdk` to call the LLM. Auth-required. System prompt describes Nebula's full feature set (auth, billing, dashboard, projects, team, API, settings, integrations, keyboard shortcuts). Accepts message + conversation history (max 20 messages). Returns AI response with fallback message on error (200 status so UI doesn't break).
+- **Help widget update**: `src/components/dashboard/help-widget.tsx`:
+  - `handleSend` now async — POSTs to `/api/chat` with the message + conversation history.
+  - Welcome message updated to "I'm Nebula's AI support assistant."
+  - Keyword-based responses kept as a fallback (`getFallbackResponse`) if the API fails.
+  - Typing indicator shows while waiting for the LLM.
+- Added `/api/chat` to the proxy matcher.
+- **Verified**: asked "How do I upgrade my plan?" → got a detailed AI response with Markdown (steps, bold, etc.) telling the user to go to Billing, pick a plan, complete Stripe checkout.
+
+### 2. Server-side preference sync (reduce-motion + compact-mode)
+- **AppearanceForm**: `src/components/settings/appearance-form.tsx` — reduce-motion and compact-mode Switch toggles now fire-and-forget PATCH to `/api/preferences` with `{reduceMotion: v}` / `{compactMode: v}`.
+- **PreferenceApplier**: `src/components/dashboard/preference-applier.tsx` — on mount, fetches `/api/preferences` and applies server-side reduceMotion/compactMode to localStorage (server takes precedence for cross-device sync).
+- **Verified**: toggled reduce-motion on → `GET /api/preferences` returns `{"preferences":{"accent":"indigo","reduceMotion":true}}`.
+
+### 3. Analytics date-range selector + CSV export
+- **Range selector**: `src/components/dashboard/analytics-client.tsx` — added a 3M/6M/12M segmented control in the header. Uses `useState` + `useMemo` to slice `monthlyData` to the selected range. All KPI cards + charts + churn/expansion chart now reflect the selected range.
+- **CSV export**: "Export" button in the header calls `exportToCSV` with the ranged data (month, revenue, users, churn, expansion). Toast confirms export.
+- **Verified**: 3M button filters charts to 3 months; Export button triggers CSV download + toast.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 10 dashboard pages + project detail: 200, 0 console errors, 0 runtime errors ✓
+- LLM help widget: real AI responses with Markdown formatting ✓
+- Reduce-motion server sync: PATCH persists, GET returns `reduceMotion: true` ✓
+- Analytics range selector: 3M/6M/12M filters charts correctly ✓
+- Analytics CSV export: triggers download + toast ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- Integrations are still mock (no real OAuth). Connect/disconnect is client-side state only.
+- Analytics data is mostly mock (only the "account at a glance" card uses real DB counts).
+- The LLM API route doesn't yet rate-limit (could be abused). The general API rate limiter could be applied.
+- Accent color is synced to server but the theme (dark/light) toggle still uses next-themes localStorage only.
+
+## Priority Recommendations for Next Phase
+1. Apply rate limiting to the `/api/chat` LLM endpoint (reuse `rateLimitByApiKey`/`rateLimitByIp`).
+2. Sync the theme (dark/light) to server preferences (currently next-themes localStorage only).
+3. Add real OAuth integration for Slack/GitHub (would require provider credentials).
+4. Add a profile completion meter to the settings page (premium UX).
+5. Add webhook configuration UI on the developers page (create/list/test webhooks).
