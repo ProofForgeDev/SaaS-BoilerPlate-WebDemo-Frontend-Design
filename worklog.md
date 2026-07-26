@@ -435,3 +435,66 @@ Task: proxy.ts rename + settings Appearance tab (accent colors) + CSV export + h
 3. Integrate the LLM skill into the help widget for real conversational support.
 4. Add a `preferences` column to the User model for server-side accent/theme sync.
 5. Add keyboard shortcuts overlay (press `?` to show all shortcuts).
+
+---
+Task ID: 15 (webDevReview cron round 4)
+Agent: orchestrator (webDevReview)
+Task: Wire preference toggles + keyboard shortcuts overlay + g+letter navigation + changelog page.
+
+## Current Project Status Assessment
+- Project was stable from round 3 (all 8 pages 200, lint clean, zero console errors/warnings).
+- Priority items from round 3: wire reduce-motion/compact-mode toggles to actual CSS, keyboard shortcuts overlay, changelog page.
+
+## Completed Modifications
+
+### 1. Preference toggles wired to actual CSS (reduce-motion + compact-mode)
+- **PreferenceApplier**: `src/components/dashboard/preference-applier.tsx` — client component that reads `nebula-reduce-motion` and `nebula-compact-mode` from localStorage and sets `data-reduce-motion` / `data-compact-mode` attributes on `<html>`.
+- **Cross-component sync**: Updated `useLocalStorage` hook to dispatch a custom `nebula-storage-update` event on writes + listen for it, so the PreferenceApplier (separate hook instance from AppearanceForm) re-renders when toggles change.
+- **CSS overrides** in globals.css:
+  - `[data-reduce-motion="true"] *` — sets all animation/transition durations to 0.01ms, disables scroll-behavior smooth.
+  - `[data-compact-mode="true"]` — tightens `--radius` to 0.5rem, disables card-hover-lift transform.
+- Added `<PreferenceApplier />` to providers.tsx so it applies globally.
+- **Verified**: toggling reduce-motion on/off immediately adds/removes the `data-reduce-motion` attribute on `<html>`; same for compact-mode.
+
+### 2. Keyboard shortcuts overlay (press ?)
+- **Component**: `src/components/dashboard/keyboard-shortcuts.tsx` — Dialog overlay triggered by pressing `?` (ignored when typing in inputs). Shows all shortcuts in two groups:
+  - Navigation: G+D (Dashboard), G+P (Projects), G+A (Activity), G+T (Team), G+B (Billing), G+K (API&Keys), G+S (Settings), G+C (Changelog).
+  - Actions: ⌘K (command palette), ? (this help), ⇧T (toggle theme), ⇧Q (sign out).
+  - Each shortcut is clickable to run it. Kbd-styled key caps. "esc to close" footer.
+- **Verified**: pressing `?` opens the overlay; clicking a shortcut navigates/acts.
+
+### 3. Global keyboard shortcuts (g+letter navigation)
+- **Hook**: `src/lib/hooks/use-global-shortcuts.ts` — listens for `g` then a letter within 800ms to navigate (g→d/p/a/t/b/k/s/c). Also handles ⇧+T (theme toggle) and ⇧+Q (sign out). Ignores keys typed in inputs and when modifiers are held.
+- **DashboardEnhancements**: `src/components/dashboard/dashboard-enhancements.tsx` — client wrapper that calls `useGlobalShortcuts()` + renders the `KeyboardShortcutsOverlay`. Added to dashboard layout.
+- **Verified**: g+p → /projects, g+b → /billing, g+c → /changelog all navigate correctly.
+
+### 4. Changelog page (`/changelog`)
+- **Page**: `src/app/(dashboard)/changelog/page.tsx` — version timeline with 5 releases (v2.0.0 → v2.5.0), each with:
+  - Color-coded icon node on a vertical timeline line.
+  - Version number, date, "Latest" badge on the current version.
+  - Release title + bulleted items with type badges (New/Improved/Fixed/Security).
+  - Footer card with "want to be notified?" CTA.
+- Added "Changelog" to sidebar nav (with ScrollText icon), topbar mobile nav, command palette (G+C shortcut, "what's new updates versions" keywords), and proxy.ts matcher.
+- **Verified**: page renders with all 5 versions; sidebar shows Changelog as active when on the page.
+
+## Verification Results
+- `bun run lint`: 0 errors, 0 warnings ✓
+- All 8 dashboard pages (dashboard, projects, changelog, activity, billing, team, developers, settings): 200, 0 console errors, 0 runtime errors ✓
+- Reduce-motion toggle: adds/removes `data-reduce-motion` attribute on `<html>` instantly ✓
+- Compact-mode toggle: adds/removes `data-compact-mode` attribute on `<html>` instantly ✓
+- Keyboard shortcuts overlay: `?` opens it, shows all shortcuts, clickable ✓
+- g+letter navigation: g+d/p/a/t/b/k/s/c all navigate correctly ✓
+- Changelog page: renders 5 versions with timeline + type badges ✓
+- Mobile responsive: verified ✓
+
+## Unresolved Issues / Risks
+- Accent color + preferences are still localStorage-only (per-browser). Server-side sync requires a `preferences` JSON column on the User model.
+- Help widget auto-responses are keyword-based (not AI). Could integrate the LLM skill.
+- The `useLocalStorage` cross-component sync uses a custom event — works within a single tab but not across tabs (the native `storage` event would handle that, but isn't dispatched in the same tab).
+
+## Priority Recommendations for Next Phase
+1. Add API key → project assignment UI on the project detail page (link an existing key via PATCH /api/projects/[slug]).
+2. Integrate the LLM skill into the help widget for real conversational support.
+3. Add a `preferences` JSON column to the User model for server-side accent/theme/preference sync.
+4. Add a search/filter on the changelog page (by version or type).
+5. Add a "what's new" badge/indicator on the sidebar Changelog icon when a new version is available.

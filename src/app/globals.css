@@ -155,6 +155,25 @@
   }
 }
 
+/* ===== User preferences ===== */
+/* Reduce motion: disable all animations + transitions */
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Compact mode: tighter spacing */
+[data-compact-mode="true"] {
+  --radius: 0.5rem;
+}
+[data-compact-mode="true"] .card-hover-lift:hover {
+  transform: none;
+}
+
 /* ===== Custom scrollbar ===== */
 @layer utilities {
   .scrollbar-thin {

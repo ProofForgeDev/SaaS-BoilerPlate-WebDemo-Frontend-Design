@@ -23,6 +23,19 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
     });
   }, [key]);
 
+  // Listen for cross-component updates via custom events
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const ce = e as CustomEvent<{ key: string; value: unknown }>;
+      if (ce.detail?.key === key) {
+        setValue(ce.detail.value as T);
+      }
+    };
+    window.addEventListener("nebula-storage-update", handler as EventListener);
+    return () =>
+      window.removeEventListener("nebula-storage-update", handler as EventListener);
+  }, [key]);
+
   const update = (newValue: T | ((prev: T) => T)) => {
     setValue((prev) => {
       const resolved =
@@ -34,6 +47,12 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       } catch {
         // ignore quota errors
       }
+      // Notify other hook instances of the change
+      window.dispatchEvent(
+        new CustomEvent("nebula-storage-update", {
+          detail: { key, value: resolved },
+        })
+      );
       return resolved;
     });
   };

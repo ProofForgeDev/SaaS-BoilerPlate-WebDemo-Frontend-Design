@@ -4,6 +4,7 @@ import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { PageTransition } from "@/components/dashboard/page-transition";
 import { HelpWidget } from "@/components/dashboard/help-widget";
+import { DashboardEnhancements } from "@/components/dashboard/dashboard-enhancements";
 
 export default async function DashboardLayout({
   children,
@@ -31,6 +32,7 @@ export default async function DashboardLayout({
         </main>
       </div>
       <HelpWidget />
+      <DashboardEnhancements />
     </div>
   );
 }

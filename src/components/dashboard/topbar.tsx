@@ -20,6 +20,7 @@ import {
   Users,
   KeyRound,
   FolderKanban,
+  ScrollText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/brand/theme-toggle";
@@ -49,6 +50,7 @@ const MOBILE_NAV = [
   { href: "/team", label: "Team", icon: Users },
   { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/developers", label: "API & Keys", icon: KeyRound },
+  { href: "/changelog", label: "Changelog", icon: ScrollText },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 

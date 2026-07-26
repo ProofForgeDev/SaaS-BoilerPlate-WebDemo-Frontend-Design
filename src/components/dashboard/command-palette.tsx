@@ -17,6 +17,7 @@ import {
   Plus,
   Search,
   FolderKanban,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -127,6 +128,14 @@ export function CommandPalette({
       shortcut: "G S",
       group: "Navigation",
       keywords: "profile security account",
+    },
+    {
+      label: "Go to Changelog",
+      icon: ScrollText,
+      action: () => navigate("/changelog"),
+      shortcut: "G C",
+      group: "Navigation",
+      keywords: "what's new updates versions release notes",
     },
     // Actions
     {

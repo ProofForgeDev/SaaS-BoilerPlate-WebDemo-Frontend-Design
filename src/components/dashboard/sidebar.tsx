@@ -13,6 +13,7 @@ import {
   Sparkles,
   Zap,
   FolderKanban,
+  ScrollText,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ const NAV = [
   { href: "/team", label: "Team", icon: Users },
   { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/developers", label: "API & Keys", icon: KeyRound },
+  { href: "/changelog", label: "Changelog", icon: ScrollText },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
